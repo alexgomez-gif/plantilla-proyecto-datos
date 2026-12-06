@@ -19,6 +19,7 @@ export const ARCHIVOS = {
   reflexion: 'ACT12_ReflexionFinal_AlexGomez.pdf',
   revision: 'ACT12_Fase3_RevisionYEnvio_AlexGomez.pdf',
   texto: 'ACT12_TextoParaFormulario_AlexGomez.txt',
+  unido: 'ACT12_EntregaCompleta_AlexGomez.pdf',
 };
 
 export const es = (x, d = 0) => x.toFixed(d).replace('.', ',');
@@ -54,8 +55,15 @@ export function topbar(doc, sub, tabs, activa) {
   return `<div class="topbar"><div class="doc"><span class="logo">${icon.objetivo()}</span>${doc} <small>${sub}</small></div><nav class="tabs">${t}</nav></div>`;
 }
 
+// Numeración de páginas. En el PDF unido, cada documento empieza donde terminó
+// el anterior y el total es el del conjunto (build.mjs llama a paginacion()).
+let PAG = { desde: 0, total: 0 };
+export function paginacion(desde = 0, total = 0) {
+  PAG = { desde, total };
+}
+
 export function footer(izq, n, total) {
-  return `<div class="footer"><span>${izq}</span><span class="pg">Página <i>${n}</i> de ${total}</span></div>`;
+  return `<div class="footer"><span>${izq}</span><span class="pg">Página <i>${n + PAG.desde}</i> de ${PAG.total || total}</span></div>`;
 }
 
 export const ok = (t) => `<span class="pill-ok">${icon.check()}${t}</span>`;

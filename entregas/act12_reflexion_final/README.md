@@ -18,9 +18,12 @@ Actividad 10, el malacate de la Actividad 11 y el texto guía TG-08.
 | `ACT12_ReflexionFinal_AlexGomez.pdf` | Reflexión en seis bloques, mapa de modelos del curso y autoevaluación | 55 % + 15 % | 4 |
 | `ACT12_Fase3_RevisionYEnvio_AlexGomez.pdf` | Protocolo de cinco pasos, afirmaciones con su evidencia, rúbrica y lista de envío | 10 % | 2 |
 | `ACT12_TextoParaFormulario_AlexGomez.txt` | El mismo texto, sin formato, separado por campos del formulario | — | — |
+| `ACT12_EntregaCompleta_AlexGomez.pdf` | Los tres PDF en un solo archivo, en orden de fases, con numeración continua y marcadores por fase | 100 % | 8 |
 
 La entrega real es el formulario del aula virtual. Los PDF muestran el proceso
-y el `.txt` deja cada bloque listo para pegar en su campo.
+y el `.txt` deja cada bloque listo para pegar en su campo. Si la plataforma pide
+un solo archivo, basta con `ACT12_EntregaCompleta_AlexGomez.pdf`: sus enlaces
+internos (evidencias E1–E6, pestañas y bloques) siguen funcionando.
 
 ## Cifras del texto
 
@@ -48,6 +51,7 @@ src/
   doc_plan.mjs, doc_reflexion.mjs, doc_revision.mjs   los tres documentos
   build.mjs                 HTML → PDF con Chromium, revisa desbordes y escribe el .txt
   metadatos_pdf.py          autor, título, palabras clave y marcadores del PDF
+  unir_pdf.py               une las tres fases en ACT12_EntregaCompleta_AlexGomez.pdf
 ```
 
 En `reflexion.mjs`, `[[Conector]]` marca un conector de la guía y `{E1}` cita
@@ -57,7 +61,7 @@ una evidencia. En los PDF aparecen resaltados; en el `.txt` se eliminan.
 
 ```bash
 npm install       # fuentes
-npm run build     # tres PDF + texto para el formulario
+npm run build     # tres PDF, el PDF unido y el texto para el formulario
 ```
 
 Requisitos:

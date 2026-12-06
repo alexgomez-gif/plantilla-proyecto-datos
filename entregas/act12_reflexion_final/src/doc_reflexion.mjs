@@ -41,6 +41,7 @@ figcaption b{color:var(--navy-900)}
 .blk .kick{font-family:var(--sans);font-size:6.9pt;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
 .blk .kick i{font-style:normal;color:var(--c)}
 .blk h2{font-size:16pt;margin-top:1px}
+.sh h2{font-family:var(--sans);font-size:10.5pt;font-weight:700;color:var(--navy-900);line-height:1.3;letter-spacing:0}
 .wc{font-family:var(--sans);font-size:7pt;color:var(--ink-2);text-align:right;line-height:1.3}
 .wc b{font-size:11pt;color:var(--navy-900);font-weight:800}
 .wbar{position:relative;height:7px;border-radius:4px;background:#eef1f6;margin:3px 0 2px}
@@ -109,7 +110,7 @@ ${ft(2)}</section>`;
 
   const p3 = `<section class="page">${tb('b4')}
 ${BLOQUES.slice(3).map(bloque).join('')}
-<div class="sh" style="margin-top:6px"><span class="num">E</span><h3>Evidencias citadas en el texto</h3><span class="aside">las pastillas E1–E6 del texto remiten aquí</span></div>
+<div class="sh" style="margin-top:6px"><span class="num">E</span><h2>Evidencias citadas en el texto</h2><span class="aside">las pastillas E1–E6 del texto remiten aquí</span></div>
 <div class="evl">${EVIDENCIAS.map((e) => `<div id="ev-${e.id}"><span class="evref">${e.id}</span><span><b>${e.titulo}</b> · ${e.fuente}</span></div>`).join('')}</div>
 ${ft(3)}</section>`;
 
@@ -123,14 +124,14 @@ ${ft(3)}</section>`;
     .join('');
 
   const p4 = `<section class="page">${tb('ae')}
-<div class="sh" id="ae" style="margin-top:0"><span class="num">A</span><h3>Autoevaluación cualitativa del desempeño y del proceso</h3><span class="aside">campo: Valoración del proceso · ${met.autoevaluacion} palabras</span></div>
+<div class="sh" id="ae" style="margin-top:0"><span class="num">A</span><h2>Autoevaluación cualitativa del desempeño y del proceso</h2><span class="aside">campo: Valoración del proceso · ${met.autoevaluacion} palabras</span></div>
 <div class="ae"><span class="val">${icon.objetivo().replace('<svg ', '<svg width="13" height="13" ')} Valoración propia: ${AUTOEVALUACION.valoracion}</span>${AUTOEVALUACION.parrafos.map((p) => `<p>${marcado(p)}</p>`).join('')}</div>
 <div class="res4">${AUTOEVALUACION.resumen.map(([k, v], i) => `<div style="--c:${[C.P, C.tau, C.omega, C.E][i]}"><small>${k}</small><span>${v}</span></div>`).join('')}</div>
-<div class="sh"><span class="num">${icon.contar()}</span><h3>Extensión de cada bloque frente a la guía</h3><span class="aside">franja verde: extensión orientativa de la guía</span></div>
+<div class="sh"><span class="num">${icon.contar()}</span><h2>Extensión de cada bloque frente a la guía</h2><span class="aside">franja verde: extensión orientativa de la guía</span></div>
 <div class="card" style="padding:10px 14px 8px"><div class="dist">${filas}
 <div class="ax"><span></span><div><span>0 %</span><span>10 %</span><span>20 %</span><span>30 %</span></div><span></span></div></div></div>
 <p class="sans small" style="margin:6px 0 0;color:var(--ink-2);text-align:left">Porcentajes calculados sobre las ${met.reflexion} palabras de la reflexión. Con la autoevaluación, el formulario suma <b>${met.total} palabras</b>, dentro del rango de 600 a 800 que pide la guía.</p>
-<div class="sh"><span class="num">${icon.check()}</span><h3>Conectores de la guía presentes en el texto</h3></div>
+<div class="sh"><span class="num">${icon.check()}</span><h2>Conectores de la guía presentes en el texto</h2></div>
 <div class="cons">${met.conectores.map((c) => `<span>${icon.check()}${c.c[0].toUpperCase() + c.c.slice(1)} · ${c.n}</span>`).join('')}</div>
 <div class="callout light" style="margin-top:14px"><span class="ic">${icon.ia()}</span><div class="lab">Declaración de uso de IA</div>
 <p style="font-size:9.2pt">Este texto se organizó con asistencia de Claude (Anthropic) a partir de las respuestas de ${AUTOR} sobre su proceso: formación previa, temas difíciles, uso de IA en el curso y carrera. Las cifras de las actividades 10 y 11 provienen de esos informes. ${AUTOR} revisa y ajusta la redacción a su propia voz antes de enviarla al formulario. ${ok('cifras verificadas')}</p></div>

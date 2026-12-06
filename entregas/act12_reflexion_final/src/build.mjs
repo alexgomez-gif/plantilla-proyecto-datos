@@ -1,13 +1,13 @@
-// Construye los entregables del ACT12: tres PDF (HTML -> PDF con Chromium) y el
-// texto plano para pegar en el formulario del aula virtual.
-// Uso: npm run build                    (todo)
+// Construye los entregables del ACT12: tres PDF (HTML -> PDF con Chromium), el
+// PDF unido con los tres en orden y el texto plano para pegar en el formulario.
+// Uso: npm run build                    (todo, incluido el PDF unido)
 //      node src/build.mjs reflexion --png   (uno, con capturas en .preview/)
 // Autor: Alex Gómez (con asistencia de IA: Claude, Anthropic).
 import fs from 'fs';
 import path from 'path';
 import { createRequire } from 'module';
 import { execFileSync } from 'child_process';
-import { ARCHIVOS, AUTOR, RAIZ } from './comun.mjs';
+import { ARCHIVOS, AUTOR, RAIZ, paginacion } from './comun.mjs';
 import { AUTOEVALUACION, BLOQUES, IDENTIFICACION, metricas, palabras, plano } from './reflexion.mjs';
 
 const require = createRequire(import.meta.url);
@@ -24,8 +24,9 @@ const DOCS = {
   revision: { modulo: './doc_revision.mjs', fn: 'revisionHTML', pdf: ARCHIVOS.revision, titulo: 'Revisión, autoevaluación y envío (Fase 3)' },
 };
 
+const ORDEN = ['plan', 'reflexion', 'revision'];
 const pedidos = process.argv.slice(2).filter((a) => !a.startsWith('-'));
-const lista = pedidos.length ? pedidos : ['plan', 'reflexion', 'revision'];
+const lista = pedidos.length ? pedidos : ORDEN;
 const capturas = process.argv.includes('--png');
 
 // --------------------------------------------------------------- texto para el formulario
@@ -84,11 +85,22 @@ const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1000, height: 1300 } });
 let problemas = 0;
 
-for (const clave of lista) {
+// En el PDF unido, los id y enlaces internos de cada documento llevan un
+// prefijo para que no choquen (los tres usan, por ejemplo, ev-E1).
+const conPrefijo = (html, pre) =>
+  pre
+    ? html
+        .replace(/\b(id="|href="#)([^"]+)"/g, (_, a, id) => `${a}${pre}-${id}"`)
+        .replace(/url\(#([^)]+)\)/g, (_, id) => `url(#${pre}-${id})`)
+    : html;
+
+// Imprime un documento; devuelve su número de páginas.
+async function imprimir(clave, destino, { prefijo = '', fotos = false } = {}) {
   const d = DOCS[clave];
   const mod = await import(d.modulo);
-  const html = mod[d.fn]();
-  const archivo = path.join(TMP, `${clave}.html`);
+  const html = conPrefijo(mod[d.fn](), prefijo);
+  const base = prefijo ? `${prefijo}_${clave}` : clave;
+  const archivo = path.join(TMP, `${base}.html`);
   fs.writeFileSync(archivo, html);
   await page.goto('file://' + archivo, { waitUntil: 'load' });
   await page.evaluate(() => document.fonts.ready);
@@ -100,24 +112,49 @@ for (const clave of lista) {
     console.warn(`⚠ ${clave}: contenido muy cerca o fuera del pie →`, JSON.stringify(malas));
   }
   const n = await page.locator('.page').count();
-  if (capturas) {
+  if (fotos) {
     for (let i = 0; i < n; i++) {
-      await page.locator('.page').nth(i).screenshot({ path: path.join(TMP, `${clave}_p${String(i + 1).padStart(2, '0')}.png`) });
+      await page.locator('.page').nth(i).screenshot({ path: path.join(TMP, `${base}_p${String(i + 1).padStart(2, '0')}.png`) });
     }
   }
 
   await page.emulateMedia({ media: 'print' });
-  await page.pdf({ path: path.join(OUT, d.pdf), preferCSSPageSize: true, printBackground: true, outline: true, tagged: true });
+  await page.pdf({ path: destino, preferCSSPageSize: true, printBackground: true, outline: true, tagged: true });
   await page.emulateMedia({ media: 'screen' });
   const encabezados = await page.evaluate(() => [...document.querySelectorAll('h1,h2,h3,h4,h5,h6')].map((h) => h.textContent.replace(/\s+/g, ' ').trim()));
-  const jsonEnc = path.join(TMP, `${clave}_encabezados.json`);
+  const jsonEnc = path.join(TMP, `${base}_encabezados.json`);
   fs.writeFileSync(jsonEnc, JSON.stringify(encabezados));
   try {
-    execFileSync('python3', [path.join(RAIZ, 'src/metadatos_pdf.py'), path.join(OUT, d.pdf), d.titulo + ' · Alex Gómez', 'Física General · Actividad 12 · ' + d.titulo, jsonEnc]);
+    execFileSync('python3', [path.join(RAIZ, 'src/metadatos_pdf.py'), destino, d.titulo + ' · Alex Gómez', 'Física General · Actividad 12 · ' + d.titulo, jsonEnc]);
   } catch (e) {
     console.warn(`⚠ no se pudieron escribir los metadatos (¿falta pypdf?): ${String(e.message).split('\n')[0]}`);
   }
-  console.log(`✓ ${d.pdf} (${n} páginas)`);
+  return n;
+}
+
+const paginas = {};
+for (const clave of lista) {
+  paginas[clave] = await imprimir(clave, path.join(OUT, DOCS[clave].pdf), { fotos: capturas });
+  console.log(`✓ ${DOCS[clave].pdf} (${paginas[clave]} páginas)`);
+}
+
+// PDF unido: los tres documentos en orden, con numeración continua
+if (ORDEN.every((c) => paginas[c])) {
+  const total = ORDEN.reduce((t, c) => t + paginas[c], 0);
+  const partes = [];
+  let desde = 0;
+  for (const [i, clave] of ORDEN.entries()) {
+    paginacion(desde, total);
+    const parte = path.join(TMP, `unido_${i + 1}_${clave}.pdf`);
+    const n = await imprimir(clave, parte, { prefijo: `f${i + 1}` });
+    if (n !== paginas[clave]) throw new Error(`${clave}: ${n} páginas en el unido y ${paginas[clave]} por separado`);
+    partes.push(parte, DOCS[clave].titulo);
+    desde += n;
+  }
+  paginacion();
+  const titulo = 'Reflexión final del proceso de aprendizaje: plan, reflexión y revisión';
+  execFileSync('python3', [path.join(RAIZ, 'src/unir_pdf.py'), path.join(OUT, ARCHIVOS.unido), titulo + ' · Alex Gómez', 'Física General · Actividad 12 · entrega completa (fases 1, 2 y 3)', ...partes]);
+  console.log(`✓ ${ARCHIVOS.unido} (${total} páginas)`);
 }
 await browser.close();
 if (problemas) process.exitCode = 1;
