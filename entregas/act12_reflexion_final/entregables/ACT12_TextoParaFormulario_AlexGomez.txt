@@ -1,0 +1,52 @@
+ACTIVIDAD 12 · REFLEXIÓN FINAL DEL PROCESO DE APRENDIZAJE
+Texto para pegar en el formulario del aula virtual
+========================================================================
+
+IDENTIFICACIÓN
+Estudiante: Alex Gómez
+Programa: Ingeniería de Datos e Inteligencia Artificial
+Semestre: Tercero
+Curso: Física General · Unidad 3
+Actividad: Actividad 12 · Momento 8
+Fecha: 6 de diciembre de 2026
+
+========================================================================
+VALORACIÓN DEL PROCESO — Bloque 1 (punto de partida) y autoevaluación · 185 palabras
+========================================================================
+
+Inicialmente llegué a Física General con bases del colegio: sabía aplicar fuerzas al movimiento y resolver ejercicios de movimiento rectilíneo, parabólico y semiparabólico. Esperaba, sobre todo, recordar las magnitudes escalares y vectoriales y repasar fórmulas conocidas. Sin embargo, los temas nuevos me generaban inseguridad: las colisiones, el torque y las variables angulares me parecían abstractos, porque no imaginaba cómo describir una rotación con números y unidades claras. Para mí, la física era entonces un conjunto de fórmulas en las que se reemplazan datos.
+
+Valoro mi desempeño como avanzado. Mis fortalezas son la organización de datos y unidades, la interpretación de gráficas y simulaciones, y la comunicación técnica. Mis debilidades siguen en las colisiones y en plantear problemas de torque sin apoyo, pues aún dependo de ejemplos resueltos. Las estrategias que mejor me funcionaron fueron las analogías entre traslación y rotación, las simulaciones y la verificación dimensional. Debo fortalecer el trabajo autónomo: la inteligencia artificial aceleró los proyectos del ventilador y del malacate, y ahora quiero demostrar que puedo plantear esos modelos por mi cuenta. Me comprometo a practicar cada semana y a registrar mis errores.
+
+========================================================================
+APRENDIZAJES — Bloque 2 (aprendizajes conceptuales) · 156 palabras
+========================================================================
+
+Mi aprendizaje más importante es que un modelo físico es una hipótesis con supuestos y un rango de validez, no una fórmula aislada. Lo comprendí en la Actividad 10, al analizar el arranque de un ventilador: convertí vueltas y rpm a radianes y rad/s y estimé la aceleración angular por intervalos. Así comprobé que el modelo de aceleración angular constante solo era válido hasta 0,93 s; después subestimaba el tiempo de arranque en un 43 %. Posteriormente, en la Actividad 11 integré el curso en un malacate de obra: la segunda ley de Newton para la carga, el torque y la inercia para el tambor, y la energía para seguir la potencia hasta el balde. Con el TG-08 entendí que en un choque se conserva el momento lineal si el sistema está aislado, pero la energía cinética solo en choques elásticos. Hoy veo medición, dinámica, energía, cantidad de movimiento y rotación como miradas de un mismo sistema.
+
+========================================================================
+DIFICULTADES — Bloque 4 (dificultades y estrategias) · 125 palabras
+========================================================================
+
+Mis mayores dificultades fueron tres: variables angulares, torque y colisiones. Con las variables angulares mezclaba rpm, vueltas y radianes; me apoyé en la analogía con la cinemática lineal y empecé a convertir todo a rad/s. Con el torque no entendía por qué el motor exige más al arrancar que en crucero, hasta que separé el término de inercia del de carga. En colisiones confundía conservar la energía con conservar el momento lineal; los ejemplos de carritos del TG-08 me aclararon la diferencia. Reconozco, además, un riesgo: desarrollé las actividades 10 y 11 con asistencia de inteligencia artificial y lo declaré en cada entrega. En consecuencia, entendí que esa herramienta solo me ayuda a aprender si reviso por mi cuenta unidades, signos y órdenes de magnitud.
+
+========================================================================
+COMPETENCIAS — Bloques 3 (habilidades) y 5 (aplicación y transferencia) · 245 palabras
+========================================================================
+
+En habilidades, mi mayor avance fue declarar antes de calcular. Ahora empiezo cada problema con datos, unidades, incógnitas y supuestos, como en la Tabla 1 del malacate, donde cada valor declara su origen. También aprendí a verificar: la comprobación dimensional y el balance de energía de la Actividad 11, que cerró con una diferencia de 0,002 %, me dieron confianza en los resultados. Las simulaciones cambiaron mi manera de interpretar: en la del ventilador vi crecer la aceleración centrípeta en la punta del aspa, y en la del malacate noté que el pico de torque aparece solo en la rampa de arranque. Por esta razón, ya no reviso solo si un número es correcto, sino si su comportamiento en el tiempo tiene sentido físico. Además, fortalecí la comunicación técnica con informes que integran figuras, ecuaciones y referencias en APA.
+
+Como estudiante de Ingeniería de Datos e Inteligencia Artificial, veo una conexión directa: un modelo físico se valida como un modelo de datos, con supuestos explícitos, un criterio de error y un rango en el que funciona. El criterio del 5 % de la Actividad 10 es una métrica de validación, y la simulación del malacate me mostró cómo generar datos sintéticos a partir de ecuaciones. Con datos de acelerómetros o giroscopios en robots y drones podré detectar resultados que violen una ley de conservación. Como primer paso, mediré con el giroscopio de mi celular la velocidad angular de una silla giratoria y la compararé con un modelo.
+
+========================================================================
+COMPROMISO DE MEJORA — Bloque 6 (cierre y compromiso) · 67 palabras
+========================================================================
+
+Finalmente, mi balance es positivo: pasé de reemplazar datos en fórmulas a construir, verificar y comunicar modelos. Mi meta para el próximo semestre es resolver cada semana dos problemas de torque o colisiones primero a mano, con diagrama y unidades, y usar la inteligencia artificial solo para contrastar. Me queda una pregunta que ahora me hago siempre: ¿qué supone este modelo y dónde deja de ser válido?
+
+========================================================================
+Total: 778 palabras (guía: entre 600 y 800). Conectores: inicialmente, posteriormente, sin embargo, por esta razón, en consecuencia, finalmente.
+Si el formulario tiene campos distintos, pegue cada bloque en el más cercano y conserve el orden.
+Antes de enviar: lea todo, ajuste a su voz lo que no le suene propio y, si cambia algo, vuelva a contar.
+
+Opcional, según la política del curso (no cuenta en las palabras): "Organicé este texto con apoyo de IA (Claude, de Anthropic) a partir de mis respuestas sobre el curso y lo revisé antes de enviarlo." · Alex Gómez
