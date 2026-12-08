@@ -22,7 +22,7 @@ puntaje.
 |---------|-----------|
 | `entregables/ACT12_PropuestaOptimizacion_AlexGomez.docx` | Propuesta escrita (plan técnico, seis bloques, tablas, figura, APA 7) |
 | `entregables/ACT12_PropuestaOptimizacion_AlexGomez.pdf` | La misma propuesta en PDF |
-| `entregables/ACT12_Presentacion_AlexGomez.html` | Presentación interactiva: simulador de pares frente a bloques, mediciones y explicaciones |
+| `entregables/ACT12_Presentacion_AlexGomez.html` | Presentación interactiva en 10 niveles: cartas, quiz, simulador de pares frente a bloques, mediciones, explicaciones y taller de código con modo captura |
 
 ## Estructura relevante
 
