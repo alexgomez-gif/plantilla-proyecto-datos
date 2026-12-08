@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="Alex Gómez">
+<title>Deduplicación por bloques · ACT12 · Alex Gómez</title>
+<meta name="claude:search" content="Presentación interactiva de una propuesta de optimización algorítmica: deduplicar una base de clientes comparando solo dentro de bloques por clave en lugar de todos los pares. Un simulador sobre un escritorio oscuro muestra fichas de clientes, la maraña de comparaciones del método cuadrático y las pocas comparaciones del índice de bloqueo, con grupos explicados. Incluye plan técnico, diagnóstico, mediciones, escalabilidad, explicabilidad, riesgos y código.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE  explicador técnico de curso: preciso, claro, con una demostración que se toca
+   IDEA   el fichero de un archivo: fichas de clientes sobre un escritorio y cajones por clave
+   PICTURE el escritorio inclinado con 48 fichas; la maraña de todos los pares frente a los hilos cortos de cada cajón
+   COLOUR banda nocturna azul tinta; papel blanco; una tinta por regla (R1 azul, R2 violeta, R3 turquesa, R4 ámbar); rojo para el costo
+   TYPE   Fraunces 600 para títulos y cifras, Inter para texto, JetBrains Mono para claves y código
+   LAYOUT banda oscura con título y simulador a todo lo ancho; debajo, secciones claras de 1240 px; en el móvil se apila título, escritorio, controles
+   Autor: Alex Gómez (con asistencia de IA: Claude, Anthropic). */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1020);--ink:light-dark(#0f172a,#e6eaf5);--mut:light-dark(#4b5568,#a3adc4);--line:light-dark(#e3e7ef,#243052);--panel:light-dark(#f5f7fb,#111a33);--night:#0a1430;--night2:#12245a;--paper:#ffffff;--r1:#2f6bff;--r2:#8b5cf6;--r3:#0fb5a6;--r4:#f5a524;--cost:#ff4d5e;--ok:#16a34a;--warn:#d97706;--sans:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;--disp:'Fraunces',Georgia,'Times New Roman',serif;--mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--disp);font-weight:600;letter-spacing:-.015em;line-height:1.08;text-wrap:balance;margin:0}
+h2{font-size:clamp(28px,3.2vw,40px);margin-bottom:14px}
+h3{font-size:21px;margin-bottom:8px}
+p{margin:0 0 12px;max-width:72ch}
+.lead{font-size:18px;color:var(--mut)}
+.mono{font-family:var(--mono);font-variant-ligatures:none}
+.fn{overflow-wrap:anywhere}
+b.c{font-weight:700}
+.top{background:radial-gradient(1100px 520px at 78% 8%,#1d3f9a 0%,var(--night2) 38%,var(--night) 100%);color:#eef2ff;padding-bottom:22px}
+.head{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px 40px;align-items:end}
+.head h1{font-size:clamp(32px,4.4vw,52px)}
+.head p{color:#c3cdea;margin:12px 0 0;font-size:17px}
+.who{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.chip{font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.07);white-space:nowrap}
+.chip.y{background:#fff;color:var(--night);border-color:#fff}
+.nav{position:relative;z-index:5;display:flex;gap:6px;overflow-x:auto;padding:10px max(4vw,16px);background:var(--bg);border-bottom:1px solid var(--line);scrollbar-width:none}
+.nav a{flex:none;text-decoration:none;font-size:14px;font-weight:600;color:var(--mut);padding:8px 12px;border-radius:999px}
+.nav a:hover,.nav a:focus-visible{background:var(--panel);color:var(--ink);outline:none}
+@media(min-width:900px){.nav{position:sticky;top:0}}
+.sim{margin-top:24px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px}
+.stage{position:relative;border-radius:22px;background:radial-gradient(700px 420px at 50% 30%,#1b3577 0%,#0f1f4a 55%,#0a1430 100%);border:1px solid rgba(150,180,255,.18);box-shadow:0 30px 60px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.08);perspective:1500px;overflow:hidden;min-height:540px}
+.desk{position:absolute;inset:58px 22px 74px;transform-style:preserve-3d;transform:rotateX(16deg) rotateY(var(--ry,0deg));transform-origin:50% 60%;transition:transform .5s ease}
+.desk canvas{position:absolute;inset:0;width:100%;height:100%;transform:translateZ(1px);pointer-events:none}
+.card{position:absolute;width:var(--cw);height:var(--ch);margin:calc(var(--ch)/-2) 0 0 calc(var(--cw)/-2);background:var(--paper);color:#0f172a;border-radius:9px;padding:6px 8px 5px;font-size:11.5px;line-height:1.18;box-shadow:0 1px 0 #fff inset,0 -3px 0 #d6dbe8 inset,0 8px 14px rgba(0,0,0,.35);transform:translateZ(0);transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s,opacity .3s,outline-color .3s;outline:3px solid transparent;outline-offset:2px;cursor:pointer}
+.card .nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:2px}
+.card .ini{display:none;font-weight:700;font-size:13px;text-align:center}
+.card .dots{display:flex;gap:4px;margin-top:5px}
+.card .dots i{width:8px;height:8px;border-radius:50%;background:#dfe3ec}
+.card .dots i.on1{background:var(--r1)}.card .dots i.on2{background:var(--r2)}.card .dots i.on3{background:var(--r3)}.card .dots i.on4{background:var(--r4)}
+.card .id{position:absolute;right:7px;bottom:4px;font:500 9.5px var(--mono);color:#7b8499}
+.card.cmp{transform:translateZ(46px) scale(1.08);box-shadow:0 0 0 2px #fff,0 22px 34px rgba(0,0,0,.55)}
+.card.grp{outline-color:var(--g)}
+.card.dim{opacity:.28}
+.card.sel{transform:translateZ(60px) scale(1.12);box-shadow:0 26px 40px rgba(0,0,0,.6)}
+.card .gb{position:absolute;top:-9px;left:-7px;min-width:22px;height:18px;padding:0 5px;border-radius:9px;background:var(--g);color:#fff;font:700 10px/18px var(--sans);text-align:center;display:none}
+.card.grp .gb{display:block}
+.stage.small .card .nm,.stage.small .card .id{display:none}
+.stage.small .card .ini{display:block}
+.stage.small .card{padding:4px}
+.stage.small .card .dots{justify-content:center;gap:3px}
+.stage.small .card .dots i{width:6px;height:6px}
+.hud{position:absolute;left:14px;right:14px;top:12px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
+.hud span{font-size:13px;color:#dfe7ff;background:rgba(8,16,40,.62);border:1px solid rgba(160,190,255,.22);padding:5px 10px;border-radius:9px;backdrop-filter:blur(4px);white-space:nowrap}
+.hud b{font-family:var(--mono);color:#fff;font-weight:500}
+.ctl{position:absolute;left:14px;right:14px;bottom:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.seg{display:inline-flex;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:3px}
+.seg button,.btn{font:600 14px var(--sans);border:0;border-radius:9px;min-height:40px;padding:0 14px;cursor:pointer;color:#dbe4ff;background:transparent}
+.seg button[aria-pressed=true]{background:#fff;color:var(--night)}
+.btn{background:#fff;color:var(--night)}
+.btn.g{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.2)}
+.seg button:focus-visible,.btn:focus-visible,input[type=range]:focus-visible{outline:3px solid #9cc1ff;outline-offset:2px}
+.rng{display:flex;align-items:center;gap:8px;color:#dbe4ff;font-size:14px;font-weight:600}
+.rng output{font-family:var(--mono);min-width:2ch}
+input[type=range]{-webkit-appearance:none;appearance:none;width:150px;height:28px;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,#9cc1ff var(--p,50%),rgba(255,255,255,.2) var(--p,50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-8px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:rgba(255,255,255,.2)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:#9cc1ff}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:#fff}
+.side{display:flex;flex-direction:column;gap:12px}
+.box{background:rgba(255,255,255,.06);border:1px solid rgba(160,190,255,.18);border-radius:16px;padding:14px}
+.box h3{font-size:17px;color:#fff}
+.vs{display:grid;gap:10px;margin-top:6px}
+.vs .lab{display:flex;justify-content:space-between;font-size:13px;color:#c9d3ef;gap:8px}
+.vs .lab b{font-family:var(--mono);font-weight:500;color:#fff;white-space:nowrap}
+.bar{height:12px;border-radius:6px;background:rgba(255,255,255,.1);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:6px;transition:width .6s ease}
+.verdict{margin-top:10px;font-size:14px;color:#d8f5e3;display:flex;gap:8px;align-items:flex-start}
+.verdict::before{content:"";flex:none;width:18px;height:18px;margin-top:1px;border-radius:50%;background:var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M5 9.5l2.6 2.6L13 6.7' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/18px no-repeat}
+.legend{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;font-size:13px;color:#c9d3ef;margin-top:6px}
+.legend i{width:22px;height:4px;border-radius:2px;align-self:center}
+.under{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;margin-top:16px}
+.drawers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:8px}
+.drawer{background:rgba(255,255,255,.05);border-radius:12px;border-top:4px solid var(--c);padding:10px;min-height:120px}
+.drawer h4{margin:0 0 6px;font-size:13px;color:#fff}
+.drawer small{display:block;color:#9fb0da;font-size:12.5px;margin-bottom:6px}
+.key{display:flex;justify-content:space-between;gap:6px;font:500 12px var(--mono);color:#e6ecff;background:rgba(255,255,255,.07);border-radius:7px;padding:4px 7px;margin-top:5px}
+.key span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.key em{flex:none;font-style:normal;color:var(--c)}
+.groups{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.gbtn{font:600 13px var(--sans);color:#fff;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-left:5px solid var(--g);border-radius:10px;min-height:40px;padding:4px 10px;cursor:pointer;text-align:left}
+.gbtn[aria-pressed=true]{background:rgba(255,255,255,.18)}
+.gbtn small{display:block;font-weight:500;color:#aebbe0;font-size:12px}
+.tabs{display:flex;gap:6px;margin:12px 0 8px;flex-wrap:wrap}
+.tabs button{font:600 13px var(--sans);min-height:36px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:transparent;color:#dbe4ff;cursor:pointer}
+.tabs button[aria-selected=true]{background:#fff;color:var(--night)}
+.exp{font-size:14px;color:#e3e9fb;min-height:84px}
+.exp ul{margin:0;padding-left:18px}
+.exp li{margin-bottom:6px}
+.exp code{font-variant-ligatures:none;font-family:var(--mono);font-size:12.5px;color:#fff}
+.tag{display:inline-block;font:700 11px var(--sans);padding:2px 7px;border-radius:6px;color:#fff;background:var(--c)}
+.warnline{margin-top:8px;font-size:13.5px;color:#ffd99a}
+section.band{border-top:1px solid var(--line)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px 44px;align-items:start}
+.plan{width:100%;border-collapse:separate;border-spacing:0;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.plan th{width:30%;text-align:left;vertical-align:top;background:#13245a;color:#fff;padding:14px 16px;font-size:15px;border-bottom:1px solid rgba(255,255,255,.12)}
+.plan td{padding:14px 16px;border-bottom:1px solid var(--line);vertical-align:top}
+.plan tr:last-child th,.plan tr:last-child td{border-bottom:0}
+.plan tr:nth-child(even) th{background:#1c3a8a}
+.fig{position:relative;min-height:360px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font-family:var(--sans);font-size:13px;paint-order:stroke;stroke:var(--bg);stroke-width:4px;fill:var(--mut)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:12px;margin:14px 0}
+.stat{background:var(--panel);border-radius:14px;padding:14px 16px;border-left:5px solid var(--c,var(--line))}
+.stat .v{font:600 clamp(24px,2.6vw,32px)/1.1 var(--disp);white-space:nowrap}
+.stat .l{font-size:14px;color:var(--mut)}
+.slider{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:8px 0;font-weight:600}
+.slider input[type=range]{width:min(420px,100%)}
+.slider input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(90deg,#2f6bff var(--p,50%),var(--line) var(--p,50%))}
+.slider input[type=range]::-webkit-slider-thumb{background:#2f6bff;box-shadow:0 0 0 4px color-mix(in srgb,#2f6bff 25%,transparent)}
+.slider input[type=range]::-moz-range-track{background:var(--line)}
+.slider input[type=range]::-moz-range-progress{background:#2f6bff}
+.slider input[type=range]::-moz-range-thumb{background:#2f6bff}
+.slider output{font-family:var(--mono);font-weight:500}
+.pipe{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin:22px 0 8px;position:relative}
+.st{position:relative;padding:0 10px 0 0}
+.st svg{width:100%;height:96px;display:block}
+.st h4{margin:8px 0 4px;font-size:16px}
+.st p{font-size:14px;color:var(--mut);margin:0}
+.rules{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:22px}
+.rule{border:1px solid var(--line);border-top:6px solid var(--c);border-radius:14px;padding:14px;background:var(--bg)}
+.rule .k{font:500 13px var(--mono);color:var(--mut)}
+.rule .n{font:600 26px var(--disp);margin-top:8px}
+.rule .n small{font:500 13px var(--sans);color:var(--mut)}
+pre{font-variant-ligatures:none;overflow-x:auto;background:#0c1633;color:#e7ecff;border-radius:14px;padding:16px 18px;font:500 13.5px/1.6 var(--mono);margin:0}
+pre .cm{color:#8ea0cc}
+pre .kw{color:#ffb86b}
+pre .sx{color:#7ee0c6}
+.codehead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px;flex-wrap:wrap}
+.copy{font:600 14px var(--sans);min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.rows{display:grid;gap:14px;margin-top:8px}
+.row .lab{display:flex;justify-content:space-between;gap:10px;font-size:15px}
+.row .lab b{font-family:var(--mono);font-weight:500;white-space:nowrap}
+.row .tr{height:14px;background:var(--panel);border-radius:7px;overflow:hidden;margin-top:5px}
+.row .tr i{display:block;height:100%;border-radius:7px;background:var(--c)}
+.note{font-size:14px;color:var(--mut)}
+.callout{background:var(--panel);border-radius:16px;padding:18px 20px;border-left:6px solid var(--c,#2f6bff)}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:14px}
+.lvl{border:1px solid var(--line);border-radius:16px;padding:16px;background:var(--bg)}
+.lvl .who2{font-size:13px;font-weight:700;color:var(--mut);margin-bottom:6px}
+.lvl ul{margin:0;padding-left:18px;font-size:14.5px}
+.lvl code{font-variant-ligatures:none;font-family:var(--mono);font-size:12.5px;overflow-wrap:anywhere}
+.scroll{overflow-x:auto}
+table.data{border-collapse:collapse;width:100%;font-size:14.5px}
+table.data th,table.data td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+table.data th:first-child,table.data td:first-child{text-align:left}
+table.data th{font-size:13px;color:var(--mut);font-weight:600}
+table.data td{font-variant-numeric:tabular-nums}
+.risk{display:grid;gap:12px;margin:0;padding:0;list-style:none}
+.risk li{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start}
+.risk li::before{content:"";width:12px;height:12px;margin-top:7px;border-radius:3px;background:var(--c,var(--warn));transform:rotate(45deg)}
+.reco{background:#0f1f4a;color:#eef2ff;border-radius:18px;padding:22px 24px}
+.reco h3{color:#fff}
+.reco p{color:#cdd7f3}
+.refs p{padding-left:2.2em;text-indent:-2.2em;font-size:15px}
+footer{padding:26px max(4vw,16px);border-top:1px solid var(--line);color:var(--mut);font-size:14px}
+@media(max-width:1020px){.sim{grid-template-columns:1fr}.side{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.under{grid-template-columns:1fr}}
+@media(max-width:900px){.head{grid-template-columns:1fr}.who{justify-content:flex-start}.two{grid-template-columns:1fr}.rules{grid-template-columns:repeat(2,minmax(0,1fr))}.pipe{grid-template-columns:1fr;gap:12px}.st{display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:center}.st svg{height:72px}.three{grid-template-columns:1fr}}
+@media(max-width:600px){.stage{min-height:0;display:flex;flex-direction:column}.hud,.ctl{position:static;padding:12px}.hud{order:0}.desk{order:1;position:relative;inset:auto;height:330px;margin:0 10px}.ctl{order:2}.side{grid-template-columns:1fr}.drawers{grid-template-columns:repeat(2,minmax(0,1fr))}.rules{grid-template-columns:1fr}.hud span{font-size:12px;padding:4px 8px}table.data{font-size:13px}table.data th,table.data td{padding:6px 5px}.plan th{width:36%;padding:10px}.plan td{padding:10px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="top band" id="simulador">
+ <div class="wrap">
+  <div class="head">
+   <div>
+    <h1>Deduplicar clientes sin comparar todo contra todo</h1>
+    <p>Propuesta de optimización algorítmica: índices hash por clave de bloqueo, reglas explícitas y una bitácora que explica cada unión. Mismo resultado que el proceso actual, con 18.000 veces menos comparaciones.</p>
+   </div>
+   <div class="who">
+    <span class="chip y">Alex Gómez</span>
+    <span class="chip">ACT12 · Momento 8</span>
+    <span class="chip">Algoritmos y lógica matemática</span>
+    <span class="chip">Asistido por IA</span>
+   </div>
+  </div>
+  <div class="sim">
+   <div class="stage" id="stage">
+    <div class="hud" aria-live="polite">
+     <span>Pares comparados <b id="hPares">0</b></span>
+     <span>Similitudes calculadas <b id="hSims">0</b></span>
+     <span>Grupos <b id="hGrupos">0</b></span>
+    </div>
+    <div class="desk" id="desk"><canvas id="cv"></canvas></div>
+    <div class="ctl">
+     <div class="seg" role="group" aria-label="Método">
+      <button id="mA" aria-pressed="true">Todos los pares</button>
+      <button id="mB" aria-pressed="false">Por bloques</button>
+     </div>
+     <button class="btn" id="play">Reproducir</button>
+     <button class="btn g" id="fin">Ver resultado</button>
+     <label class="rng" for="n">Clientes <input type="range" id="n" min="8" max="48" step="1" value="48"><output id="nOut">48</output></label>
+    </div>
+   </div>
+   <div class="side">
+    <div class="box">
+     <h3>Comparaciones con estos clientes</h3>
+     <div class="vs">
+      <div><div class="lab"><span>Todos los pares</span><b id="vA">0</b></div><div class="bar"><i id="bA" style="background:var(--cost)"></i></div></div>
+      <div><div class="lab"><span>Por bloques</span><b id="vB">0</b></div><div class="bar"><i id="bB" style="background:#9cc1ff"></i></div></div>
+     </div>
+     <div class="verdict" id="verdict">Mismo resultado.</div>
+    </div>
+    <div class="box">
+     <h3>Cómo leer el escritorio</h3>
+     <div class="legend">
+      <i style="background:var(--cost)"></i><span>par comparado sin razón previa</span>
+      <i style="background:var(--r1)"></i><span>R1 mismo documento</span>
+      <i style="background:var(--r2)"></i><span>R2 mismo correo</span>
+      <i style="background:var(--r3)"></i><span>R3 teléfono + nombre ≥ 0,80</span>
+      <i style="background:var(--r4)"></i><span>R4 nacimiento + nombre ≥ 0,88</span>
+      <i style="background:#ffffff;opacity:.5"></i><span>línea punteada: vetado por documento o fecha distinta</span>
+     </div>
+     <p style="font-size:13px;color:#9fb0da;margin:10px 0 0">Los puntos de cada ficha indican qué claves válidas tiene. Toca una ficha o un grupo para ver por qué se unió.</p>
+    </div>
+   </div>
+  </div>
+  <div class="under">
+   <div class="box">
+    <h3>Cajones del índice: solo se compara quien comparte cajón</h3>
+    <div class="drawers" id="drawers"></div>
+   </div>
+   <div class="box">
+    <h3>Grupos encontrados y su explicación</h3>
+    <div class="groups" id="groups"></div>
+    <div class="tabs" role="tablist" aria-label="Nivel de explicación">
+     <button role="tab" id="tU" aria-selected="true">Para la persona usuaria</button>
+     <button role="tab" id="tT" aria-selected="false">Para el equipo técnico</button>
+     <button role="tab" id="tA" aria-selected="false">Para auditoría</button>
+    </div>
+    <div class="exp" id="exp"></div>
+   </div>
+  </div>
+  <p style="font-size:13px;color:#9fb0da;margin:14px 0 0">Muestra sintética: <span class="mono">generar_clientes(48, tasa_duplicados=0.4, tasa_hogar=0.1, semilla=14)</span>. El navegador ejecuta las mismas reglas que el código en Python del proyecto.</p>
+ </div>
+</header>
+
+<nav class="nav" aria-label="Secciones">
+ <a href="#simulador">Simulador</a><a href="#plan">Plan técnico</a><a href="#diagnostico">Diagnóstico</a><a href="#propuesta">Propuesta</a><a href="#eficiencia">Eficiencia</a><a href="#escalabilidad">Escalabilidad</a><a href="#explicabilidad">Explicabilidad</a><a href="#cierre">Riesgos y cierre</a><a href="#codigo">Código</a><a href="#referencias">Referencias</a>
+</nav>
+
+<section class="band" id="plan">
+ <div class="wrap two">
+  <div>
+   <h2>El plan técnico cabe en siete decisiones</h2>
+   <p class="lead">Propongo optimizar la deduplicación de la base de clientes mediante índices hash por clave de bloqueo y procesamiento incremental, para que el lote termine en segundos, escale con el volumen y explique cada unión.</p>
+   <p>Cada fila de la tabla se convierte en un apartado del informe escrito (<span class="fn">ACT12_PropuestaOptimizacion_AlexGomez.docx</span>). Las cifras salen del código del proyecto, ejecutado sobre datos sintéticos con semilla fija; no son datos reales de una empresa.</p>
+   <div class="callout" style="--c:var(--r4)"><b>Supuestos explícitos.</b> 120.000 registros de tres canales (web, tienda y marketplace), unos 1.500 nuevos al día, cerca de 15&nbsp;% de duplicados, ventana nocturna de 4 horas, al menos 1 GB de memoria y obligación de explicar las uniones ante usuarios y auditoría.</div>
+  </div>
+  <table class="plan">
+   <tr><th>Proceso para optimizar</th><td>Deduplicación nocturna de la tabla maestra de clientes que alimenta la recomendación de productos y la segmentación de campañas.</td></tr>
+   <tr><th>Entrada y salida</th><td>Entran nombre, documento, correo, teléfono y fecha de nacimiento. Sale un identificador por persona, los grupos unidos y la evidencia de cada unión. Corre cada noche.</td></tr>
+   <tr><th>Problema actual</th><td>Comparación de todos los pares, O(n²): unas 48 h estimadas para 120.000 registros. Comodines y teléfonos familiares crean uniones falsas; no queda razón escrita.</td></tr>
+   <tr><th>Estrategia de mejora</th><td>Normalizar y validar una vez, indexar por regla en diccionarios hash, comparar solo dentro del bloque, unir con union-find y agregar registros nuevos de forma incremental.</td></tr>
+   <tr><th>Criterio de eficiencia</th><td>Pares evaluados, similitudes calculadas, segundos por lote y memoria pico, medidos frente al proceso actual con las mismas reglas y la misma partición.</td></tr>
+   <tr><th>Criterio de escalabilidad</th><td>Crecimiento del costo con n, tamaño de los bloques, costo por registro nuevo y posibilidad de repartir bloques entre procesos.</td></tr>
+   <tr><th>Criterio de explicabilidad</th><td>Regla, clave enmascarada, puntaje y versión por unión; frase para la persona usuaria; bitácora por lote y cola de revisión para auditoría.</td></tr>
+  </table>
+ </div>
+</section>
+
+<section class="band" id="diagnostico">
+ <div class="wrap">
+  <h2>El proceso actual no cabe en la noche: 48 horas para 120.000 clientes</h2>
+  <p class="lead">Con n registros, comparar todos los pares exige n(n−1)/2 comparaciones. Mueve el control para ver cuánto tardaría cada método según el tamaño de la base.</p>
+  <div class="slider"><label for="N">Tamaño de la base</label><input type="range" id="N" min="3" max="6" step="any" value="5.0791812"><output id="NOut">120.000 registros</output></div>
+  <div class="read" id="readN"></div>
+  <div class="fig" id="figT" role="img" aria-label="Tiempo por lote según el número de registros, escala logarítmica"><svg id="svgT"></svg></div>
+  <p class="note">Puntos: mediciones. Líneas punteadas: extrapolación del costo por par medido con 250 a 1.500 registros (23,9 µs con similitud en cada par; 0,30 µs con cortocircuito). La línea azul une mediciones reales, de 250 registros a un millón; entre dos puntos se interpola.</p>
+ </div>
+</section>
+
+<section class="band" id="propuesta">
+ <div class="wrap">
+  <h2>La clave de bloqueo es parte de la regla, así que el bloqueo no pierde coincidencias</h2>
+  <p class="lead">Cada regla exige que dos registros compartan un dato exacto. Si ese dato es la llave del diccionario, ningún par que cumpla la regla queda fuera de su cajón: se evitan solo comparaciones que nunca podían unir.</p>
+  <div class="pipe" id="pipe"></div>
+  <div class="rules" id="rules"></div>
+  <div class="two" style="margin-top:26px">
+   <div>
+    <h3>Qué cambia en el flujo</h3>
+    <p>La normalización ocurre una sola vez por registro y descarta valores imposibles o comodines, como <span class="mono">sincorreo@…</span> o <span class="mono">3000000000</span>. Las condiciones baratas (igualdad de clave, veto por documento o fecha distinta) se evalúan antes que la similitud del nombre, que es la operación costosa.</p>
+    <p>Las uniones se guardan en una estructura de conjuntos disjuntos (union-find) con compresión de caminos: forma los grupos por transitividad en tiempo casi constante por operación. Un registro nuevo se compara solo con su cajón, sin reprocesar la base.</p>
+   </div>
+   <div>
+    <div class="codehead"><h3 style="margin:0">Pseudocódigo</h3></div>
+<pre><span class="kw">para cada</span> registro r <span class="kw">del</span> lote:
+    c ← normalizar(r)            <span class="cm"># una vez; descarta comodines</span>
+    <span class="kw">para cada</span> regla R <span class="kw">en</span> (R1, R2, R3, R4):
+        k ← clave_R(c); <span class="kw">si</span> k vacía: continuar
+        bloque ← índice_R[k]      <span class="cm"># búsqueda hash, O(1) promedio</span>
+        <span class="kw">si</span> R ∈ {R1, R2} y bloque no vacío:
+            unir(bloque[0], c, R)
+        <span class="kw">si</span> R ∈ {R3, R4}:
+            <span class="kw">para cada</span> o <span class="kw">en</span> bloque:
+                <span class="kw">si</span> mismo_grupo(o, c) o conflicto(o, c): continuar
+                <span class="kw">si</span> similitud(o, c) ≥ umbral_R:
+                    unir(o, c, R)    <span class="cm"># guarda la evidencia</span>
+        índice_R[k].agregar(c)</pre>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="eficiencia">
+ <div class="wrap">
+  <h2>Se reduce el trabajo, no solo el tiempo</h2>
+  <p class="lead">Mediciones con 120.000 clientes sintéticos. El proceso actual se midió hasta 1.500 registros y se extrapoló; el índice se midió directamente.</p>
+  <div class="read" id="readE"></div>
+  <div class="two">
+   <div>
+    <h3>Escala logarítmica: cada marca es 10 veces la anterior</h3>
+    <div class="rows" id="rowsE"></div>
+   </div>
+   <div>
+    <div class="callout" style="--c:var(--ok)"><b>Mismo resultado, comprobado.</b> El código compara la partición de clientes del proceso actual y la del índice; coinciden en 250, 500, 1.000 y 1.500 registros, y también entre el índice incremental y el reproceso completo de 120.000.</div>
+    <div class="callout" style="--c:var(--cost);margin-top:14px" id="comodin"></div>
+    <div class="callout" style="--c:var(--r2);margin-top:14px"><b>Reordenar no basta.</b> Evaluar primero las igualdades y después la similitud baja el tiempo a unos 36 minutos, pero sigue recorriendo los 7.200 millones de pares: el orden de crecimiento no cambia.</div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="escalabilidad">
+ <div class="wrap">
+  <h2>Crece con el tamaño de los cajones, no con el número de pares</h2>
+  <div class="two">
+   <div>
+    <h3>Volumen</h3>
+    <p>El costo depende de cuántos registros comparten una clave. Documento, correo y teléfono casi no se repiten; la fecha de nacimiento tiene unas 20.800 claves posibles, así que su cajón promedio crece con la base. Por eso el tiempo pasa de 3,7 s a 11,8 s al duplicar de 120.000 a 240.000 registros, y a 130 s con un millón: crece más rápido que la base, pero lejos de los 500.000 millones de pares que exigiría el método actual.</p>
+    <div class="scroll"><table class="data" id="tEsc"></table></div>
+    <p class="note" style="margin-top:8px" id="notaMillon"></p>
+   </div>
+   <div>
+    <h3>Frecuencia</h3>
+    <p>El índice vive en memoria y acepta registros nuevos. Agregar el lote diario cuesta proporcional al tamaño de sus cajones, no al tamaño de la base.</p>
+    <div class="rows" id="rowsI"></div>
+    <h3 style="margin-top:22px">Distribución</h3>
+    <p>Cada cajón se resuelve de forma independiente, de modo que las claves pueden repartirse por hash entre varios procesos y unir los resultados al final. El riesgo es el sesgo: un cajón gigante concentra el trabajo. La validación previa elimina el peor caso conocido, el teléfono comodín.</p>
+    <div class="rows" id="rowsD"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="explicabilidad">
+ <div class="wrap">
+  <h2>Cada unión tiene una razón escrita para tres lectores distintos</h2>
+  <p class="lead">Ejemplo real de la corrida con 120.000 clientes: un grupo de tres registros unido por dos reglas distintas.</p>
+  <div class="three" id="niveles"></div>
+  <div class="callout" style="--c:var(--warn);margin-top:16px" id="revision"></div>
+ </div>
+</section>
+
+<section class="band" id="cierre">
+ <div class="wrap two">
+  <div>
+   <h2>Riesgos que quedan abiertos</h2>
+   <ul class="risk" id="riesgos"></ul>
+  </div>
+  <div class="reco">
+   <h3>Recomendación</h3>
+   <p>Implementar el índice en paralelo con el proceso actual durante dos semanas, comparar ambos resultados con los datos reales y ajustar los umbrales con una muestra etiquetada a mano antes de reemplazarlo.</p>
+   <p>Beneficio esperado: el lote vuelve a la ventana nocturna con amplio margen y cada unión queda explicada. Condición: enmascarar y proteger la bitácora. Riesgo pendiente: duplicados sin ninguna clave en común.</p>
+   <div class="read" id="readC" style="margin-bottom:0"></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="codigo">
+ <div class="wrap">
+  <div class="codehead"><h2 style="margin:0">El núcleo del algoritmo en Python</h2><button class="copy" id="copy">Copiar código</button></div>
+  <p class="note">Archivo <span class="mono">src/proyecto/deduplicacion.py</span>. Las mediciones se reproducen con <span class="mono">python -m proyecto.medicion</span> y las pruebas con <span class="mono">pytest</span>.</p>
+<pre id="code"><span class="kw">def</span> sin_conflicto(a: Cliente, b: Cliente, regla: str) -&gt; bool:
+    <span class="kw">if</span> a.documento <span class="kw">and</span> b.documento <span class="kw">and</span> a.documento != b.documento:
+        <span class="kw">return</span> False
+    fechas_distintas = a.nacimiento <span class="kw">and</span> b.nacimiento <span class="kw">and</span> a.nacimiento != b.nacimiento
+    <span class="kw">return</span> <span class="kw">not</span> (regla == <span class="sx">&quot;R3&quot;</span> <span class="kw">and</span> fechas_distintas)
+
+
+<span class="kw">class</span> IndiceClientes:
+    <span class="sx">&quot;&quot;</span><span class="sx">&quot;Índices hash por clave: cada registro solo se compara con su bloque.&quot;</span><span class="sx">&quot;&quot;</span>
+
+    <span class="kw">def</span> __init__(self) -&gt; None:
+        self.res = Resultado(UnionFind())
+        self.bloques: dict[str, dict[str, list[Cliente]]] = {
+            r: defaultdict(list) <span class="kw">for</span> r <span class="kw">in</span> REGLAS
+        }
+
+    <span class="kw">def</span> agregar(self, registro: dict) -&gt; None:
+        c = preparar(registro)
+        res = self.res
+        res.uf.agregar(c.id)
+        res.documentos[c.id] = c.documento
+        claves = {
+            <span class="sx">&quot;R1&quot;</span>: c.documento,
+            <span class="sx">&quot;R2&quot;</span>: c.correo,
+            <span class="sx">&quot;R3&quot;</span>: c.telefono,
+            <span class="sx">&quot;R4&quot;</span>: c.nacimiento,
+        }
+        <span class="kw">for</span> regla, clave <span class="kw">in</span> claves.items():
+            <span class="kw">if</span> <span class="kw">not</span> clave:
+                <span class="kw">continue</span>
+            bloque = self.bloques[regla][clave]
+            <span class="kw">if</span> regla <span class="kw">in</span> (<span class="sx">&quot;R1&quot;</span>, <span class="sx">&quot;R2&quot;</span>):
+                <span class="kw">if</span> bloque:
+                    res.pares_evaluados += 1
+                    res.pares_por_regla[regla] += 1
+                    <span class="kw">if</span> res.uf.unir(bloque[0].id, c.id):
+                        res.bitacora.append(Evidencia(bloque[0].id, c.id, regla, clave))
+            <span class="kw">else</span>:
+                umbral = UMBRAL_TELEFONO <span class="kw">if</span> regla == <span class="sx">&quot;R3&quot;</span> <span class="kw">else</span> UMBRAL_NACIMIENTO
+                <span class="kw">for</span> otro <span class="kw">in</span> bloque:
+                    res.pares_evaluados += 1
+                    res.pares_por_regla[regla] += 1
+                    <span class="kw">if</span> res.uf.encontrar(otro.id) == res.uf.encontrar(c.id):
+                        <span class="kw">continue</span>
+                    <span class="kw">if</span> <span class="kw">not</span> sin_conflicto(otro, c, regla):
+                        <span class="kw">continue</span>
+                    sim = similitud(otro.nombre, c.nombre)
+                    res.similitudes += 1
+                    <span class="kw">if</span> sim &gt;= umbral <span class="kw">and</span> res.uf.unir(otro.id, c.id):
+                        res.bitacora.append(Evidencia(otro.id, c.id, regla, clave, sim))
+            bloque.append(c)
+
+    <span class="kw">def</span> agregar_lote(self, registros: list[dict]) -&gt; Resultado:
+        <span class="kw">for</span> r <span class="kw">in</span> registros:
+            self.agregar(r)
+        <span class="kw">return</span> self.res
+</pre>
+ </div>
+</section>
+
+<section class="band refs" id="referencias">
+ <div class="wrap">
+  <h2>Referencias</h2>
+  <p>Anthropic. (2026). <i>Claude</i> [Modelo de lenguaje de gran tamaño]. https://claude.ai</p>
+  <p>Arévalo Sánchez, L. (2026). <i>Optimización algorítmica para datos e inteligencia artificial</i> [Texto guía 8, curso Algoritmos y lógica matemática].</p>
+  <p>Christen, P. (2012). <i>Data matching: Concepts and techniques for record linkage, entity resolution, and duplicate detection</i>. Springer.</p>
+  <p>Congreso de la República de Colombia. (2012). <i>Ley Estatutaria 1581 de 2012, por la cual se dictan disposiciones generales para la protección de datos personales</i>.</p>
+  <p>Cormen, T. H., Leiserson, C. E., Rivest, R. L., &amp; Stein, C. (2022). <i>Introduction to algorithms</i> (4th ed.). MIT Press.</p>
+  <p>Kleppmann, M. (2017). <i>Designing data-intensive applications: The big ideas behind reliable, scalable, and maintainable systems</i>. O'Reilly Media.</p>
+  <p>Rudin, C. (2019). Stop explaining black box machine learning models for high stakes decisions and use interpretable models instead. <i>Nature Machine Intelligence, 1</i>(5), 206–215. https://doi.org/10.1038/s42256-019-0048-x</p>
+ </div>
+</section>
+<footer><div class="wrap">Alex Gómez · ACT12 Propuesta individual de optimización algorítmica para IA y datos · Algoritmos y lógica matemática · Diciembre de 2026 · Elaborado con asistencia de IA (Claude, Anthropic).</div></footer>
+
+<script>
+{
+const MUESTRA = [{"id": "C000001", "nombre": "Andrea Bolaños Torres", "documento": "796988160", "correo": "andrea.bolanost84488@yahoo.com", "telefono": "3445042890", "nacimiento": "1967-09-15", "fuente": "tienda", "entidad": "E3"}, {"id": "C000002", "nombre": "Bolaños Torres Mateo", "documento": "109.405.772", "correo": "", "telefono": "3445042890", "nacimiento": "1999-12-31", "fuente": "web", "entidad": "E4"}, {"id": "C000003", "nombre": "Gabriela Mónica Paz Guerrero", "documento": "951285683", "correo": "gabriela.pazg3348@outlook.com", "telefono": "3574694108", "nacimiento": "1956-04-01", "fuente": "web", "entidad": "E6"}, {"id": "C000004", "nombre": "Sofía Chamorro Bolaños", "documento": "432017577", "correo": "sofia.chamorrob94444@gmail.com", "telefono": "3389034524", "nacimiento": "1969-08-29", "fuente": "web", "entidad": "E19"}, {"id": "C000005", "nombre": "Bolaños Torres Sara", "documento": "80069622", "correo": "", "telefono": "+57 344 504 2890", "nacimiento": "2001-01-31", "fuente": "tienda", "entidad": "E2"}, {"id": "C000006", "nombre": "Mateo Bolaños Torres", "documento": "109405772", "correo": "mateo.bolanost78048@yahoo.com", "telefono": "3445042890", "nacimiento": "1999-12-31", "fuente": "web", "entidad": "E4"}, {"id": "C000007", "nombre": "Sofía María Cárdenas Benavides", "documento": "579724270", "correo": "sofia.cardenasb74369@yahoo.com", "telefono": "3211918964", "nacimiento": "1992-06-28", "fuente": "tienda", "entidad": "E12"}, {"id": "C000008", "nombre": "Sara Ana Bolaños Torres", "documento": "800169622", "correo": "sara.bolanost45547@yahoo.com", "telefono": "3445042890", "nacimiento": "2001-01-31", "fuente": "marketplace", "entidad": "E2"}, {"id": "C000009", "nombre": "Alejandro Camila Mejía Martínez", "documento": "", "correo": "alejandro.mejiam69713@gmail.com", "telefono": "", "nacimiento": "1995-10-13", "fuente": "tienda", "entidad": "E15"}, {"id": "C000010", "nombre": "Carooina Laura Moreno Ruiz", "documento": "700.276.702", "correo": "carolina.morenor28346@yahoo.com", "telefono": "+57 379 055 9939", "nacimiento": "1959-07-17", "fuente": "tienda", "entidad": "E16"}, {"id": "C000011", "nombre": "MIGUEL PEREZ INSUASTY", "documento": "364.931.287", "correo": "", "telefono": "3470353752", "nacimiento": "1974-07-05", "fuente": "marketplace", "entidad": "E9"}, {"id": "C000012", "nombre": "Andrea Paz Ruiz", "documento": "881578539", "correo": "andrea.pazr16281@gmail.com", "telefono": "3459358069", "nacimiento": "1994-04-16", "fuente": "tienda", "entidad": "E11"}, {"id": "C000013", "nombre": "Andrés Boloños Álvarez", "documento": "1.230.423.338", "correo": "", "telefono": "+57 341 027 2431", "nacimiento": "1952-06-20", "fuente": "web", "entidad": "E18"}, {"id": "C000014", "nombre": "Paz Guerrero Gabriela", "documento": "", "correo": "GABRIELA.PAZG3348@OUTLOOK.COM", "telefono": "", "nacimiento": "", "fuente": "marketplace", "entidad": "E6"}, {"id": "C000015", "nombre": "Anrdea Bolaños Torres", "documento": "", "correo": "", "telefono": "", "nacimiento": "1967-09-15", "fuente": "tienda", "entidad": "E3"}, {"id": "C000016", "nombre": "Felipe Mateo Muñoz Viveros", "documento": "730087351", "correo": "felipe.munozv83221@yahoo.com", "telefono": "3108238157", "nacimiento": "1981-08-15", "fuente": "web", "entidad": "E8"}, {"id": "C000017", "nombre": "Felipe Mateo Muñoz Vvieros", "documento": "", "correo": "", "telefono": "+57 310 823 8157", "nacimiento": "1981-08-15", "fuente": "marketplace", "entidad": "E8"}, {"id": "C000018", "nombre": "Ortega Ortiz Valentina", "documento": "857.758.527", "correo": "valentina.ortegao34458@hotmail.com", "telefono": "3274795418", "nacimiento": "1991-10-22", "fuente": "web", "entidad": "E17"}, {"id": "C000019", "nombre": "Carolina aaura Moreno Ruiz", "documento": "", "correo": "carolina.morenor28346@outlook.com", "telefono": "+57 379 055 9939", "nacimiento": "1959-07-17", "fuente": "web", "entidad": "E16"}, {"id": "C000020", "nombre": "Gabriela Mónica Paz Guerrero", "documento": "", "correo": "gabriela.pazg3348@outlook.com", "telefono": "", "nacimiento": "1956-04-01", "fuente": "tienda", "entidad": "E6"}, {"id": "C000021", "nombre": "Narváez Muñoz Tomás", "documento": "634.952.099", "correo": "tomas.narvaezm35536@gmail.com", "telefono": "3636371293", "nacimiento": "1972-12-12", "fuente": "marketplace", "entidad": "E0"}, {"id": "C000022", "nombre": "MATEO BOLANOS TORRES", "documento": "109.405.772", "correo": "sincorreo@gmail.com", "telefono": "3000000000", "nacimiento": "1999-12-31", "fuente": "tienda", "entidad": "E4"}, {"id": "C000023", "nombre": "Tomás Narváez Moñoz", "documento": "", "correo": "", "telefono": "+57 363 637 1293", "nacimiento": "", "fuente": "web", "entidad": "E0"}, {"id": "C000024", "nombre": "Mónica Ana Jiménez Hernández", "documento": "615340605", "correo": "monica.jimenezh35579@gmail.com", "telefono": "3577031132", "nacimiento": "1972-04-07", "fuente": "web", "entidad": "E5"}, {"id": "C000025", "nombre": "Daniel Hernández Viveros", "documento": "1214836239", "correo": "daniel.hernandezv1596@yahoo.com", "telefono": "3103644664", "nacimiento": "1969-12-21", "fuente": "web", "entidad": "E13"}, {"id": "C000026", "nombre": "Valentina Sara Ortega Ortiz", "documento": "857758527", "correo": "valentina.ortegao34458@hotmail.com", "telefono": "3274795418", "nacimiento": "1991-10-22", "fuente": "web", "entidad": "E17"}, {"id": "C000027", "nombre": "Miguel Pérez Insuasty", "documento": "364931287", "correo": "miguel.perezi44404@yahoo.com", "telefono": "3470353752", "nacimiento": "1974-07-05", "fuente": "web", "entidad": "E9"}, {"id": "C000028", "nombre": "Muñoz Viveros Felipe", "documento": "", "correo": "", "telefono": "3108238157", "nacimiento": "", "fuente": "tienda", "entidad": "E8"}, {"id": "C000029", "nombre": "SOFIA MARIA CARDENAS BENAVIDES", "documento": "", "correo": "SOFIA.CARDENASB74369@hotmail.com", "telefono": "3211918964", "nacimiento": "", "fuente": "marketplace", "entidad": "E12"}, {"id": "C000030", "nombre": "VALENTINA GABRIELA MEJIA ROMERO", "documento": "677.054.913", "correo": "valentina.mejiar65260@gmail.com", "telefono": "3161829515", "nacimiento": "1997-12-04", "fuente": "tienda", "entidad": "E7"}, {"id": "C000031", "nombre": "Andrés Bolaños Álvarez", "documento": "1230423338", "correo": "andres.bolanosa16456@yahoo.com", "telefono": "3410272431", "nacimiento": "1952-06-20", "fuente": "web", "entidad": "E18"}, {"id": "C000032", "nombre": "SOIA CHAMORRO BOLANOS", "documento": "", "correo": "sofia.chamorrob94444@gmail.com", "telefono": "+57 338 903 4524", "nacimiento": "1969-08-29", "fuente": "web", "entidad": "E19"}, {"id": "C000033", "nombre": "TOMAS NARAEZ MUNOZ", "documento": "", "correo": "", "telefono": "3636371293", "nacimiento": "1972-12-12", "fuente": "tienda", "entidad": "E0"}, {"id": "C000034", "nombre": "Sara Bolaños Torres", "documento": "987463474", "correo": "sara.bolanost70104@outlook.com", "telefono": "3445042890", "nacimiento": "1984-09-10", "fuente": "tienda", "entidad": "E1"}, {"id": "C000035", "nombre": "Carolina Laura Moreno Ruiz", "documento": "700.276.702", "correo": "CAROLINA.MORENOR28346@YAHOO.COM", "telefono": "+57 379 055 9939", "nacimiento": "", "fuente": "marketplace", "entidad": "E16"}, {"id": "C000036", "nombre": "Alejandro Camila Mejía Martínez", "documento": "540192814", "correo": "alejandro.mejiam69713@gmail.com", "telefono": "3593571347", "nacimiento": "1995-10-13", "fuente": "web", "entidad": "E15"}, {"id": "C000037", "nombre": "SARA ANA BOLANOS TORRES", "documento": "", "correo": "", "telefono": "", "nacimiento": "2001-01-31", "fuente": "tienda", "entidad": "E2"}, {"id": "C000038", "nombre": "Andrea López Rojas", "documento": "", "correo": "andrea.lopezr18807@outlook.com", "telefono": "+57 312 167 0223", "nacimiento": "", "fuente": "marketplace", "entidad": "E10"}, {"id": "C000039", "nombre": "ALEJANDRO CAMILA MEJIA MARTINEZ", "documento": "540.192.814", "correo": "alejandro.mejiam69713@gmail.com", "telefono": "+57 359 357 1347", "nacimiento": "1995-10-13", "fuente": "tienda", "entidad": "E15"}, {"id": "C000040", "nombre": "Hernández Viveros Daniel", "documento": "", "correo": "", "telefono": "3103644664", "nacimiento": "1969-12-21", "fuente": "tienda", "entidad": "E13"}, {"id": "C000041", "nombre": "Valentina Gabriela Mejía Romero", "documento": "677054913", "correo": "valentina.mejiar65260@gmail.com", "telefono": "3161829515", "nacimiento": "1997-12-04", "fuente": "tienda", "entidad": "E7"}, {"id": "C000042", "nombre": "Tomás Narváez Muñoz", "documento": "634952099", "correo": "tomas.narvaezm35536@gmail.com", "telefono": "3636371293", "nacimiento": "1972-12-12", "fuente": "web", "entidad": "E0"}, {"id": "C000043", "nombre": "Paz Ruiz Andrea", "documento": "881.578.539", "correo": "", "telefono": "+57 345 935 8069", "nacimiento": "1994-04-16", "fuente": "marketplace", "entidad": "E11"}, {"id": "C000044", "nombre": "Juliana Valentina Delgado Vargas", "documento": "1109864884", "correo": "juliana.delgadov63724@hotmail.com", "telefono": "3742406317", "nacimiento": "1969-05-14", "fuente": "tienda", "entidad": "E14"}, {"id": "C000045", "nombre": "Miguel Pérez Insuasty", "documento": "364.931.287", "correo": "MIGUEL.PEREZI44404@YAHOO.COM", "telefono": "3470353752", "nacimiento": "1974-07-05", "fuente": "marketplace", "entidad": "E9"}, {"id": "C000046", "nombre": "Andrea López Rojas", "documento": "853198259", "correo": "andrea.lopezr18807@outlook.com", "telefono": "3121670223", "nacimiento": "1969-03-03", "fuente": "web", "entidad": "E10"}, {"id": "C000047", "nombre": "Carolina Laura Moreno Ruiz", "documento": "700276702", "correo": "carolina.morenor28346@yahoo.com", "telefono": "3790559939", "nacimiento": "1959-07-17", "fuente": "web", "entidad": "E16"}, {"id": "C000048", "nombre": "ANDRE BOLANOS TORRES", "documento": "", "correo": "", "telefono": "", "nacimiento": "", "fuente": "web", "entidad": "E3"}];
+const MED = {"version_reglas": "2026.12-v1", "linea_base": [{"n": 250, "base_s": 0.7593307769999456, "base_pares": 31125, "base_similitudes": 31125, "corto_s": 0.011233274999995047, "corto_pares": 31125, "corto_similitudes": 24, "bloques_s": 0.0029642849999618193, "bloques_pares": 190, "bloques_similitudes": 16, "misma_particion": true}, {"n": 500, "base_s": 2.8344570340000246, "base_pares": 124750, "base_similitudes": 124750, "corto_s": 0.041029549999962, "corto_pares": 124750, "corto_similitudes": 53, "bloques_s": 0.005810837000012725, "bloques_pares": 380, "bloques_similitudes": 29, "misma_particion": true}, {"n": 1000, "base_s": 11.998677618000102, "base_pares": 499500, "base_similitudes": 499500, "corto_s": 0.15543594300004315, "corto_pares": 499500, "corto_similitudes": 99, "bloques_s": 0.011572223999905873, "bloques_pares": 711, "bloques_similitudes": 60, "misma_particion": true}, {"n": 1500, "base_s": 26.845687449000025, "base_pares": 1124250, "base_similitudes": 1124250, "corto_s": 0.3373725740000282, "corto_pares": 1124250, "corto_similitudes": 143, "bloques_s": 0.017290902000013375, "bloques_pares": 1050, "bloques_similitudes": 81, "misma_particion": true}], "escala": [{"n": 5000, "segundos": 0.061568775000068854, "pares_todos": 12497500, "pares_evaluados": 3983, "similitudes": 292, "grupos": 4034, "duplicados_unidos": 966, "precision": 0.9986206896551724, "exhaustividad": 0.9378238341968912}, {"n": 15000, "segundos": 0.2605537639999511, "pares_todos": 112492500, "pares_evaluados": 15135, "similitudes": 1263, "grupos": 12177, "duplicados_unidos": 2823, "precision": 0.9952141660684374, "exhaustividad": 0.9388261851015801}, {"n": 30000, "segundos": 0.5858523280001009, "pares_todos": 449985000, "pares_evaluados": 39949, "similitudes": 3755, "grupos": 24350, "duplicados_unidos": 5650, "precision": 0.9966499162479062, "exhaustividad": 0.9417750141322782}, {"n": 60000, "segundos": 1.381352316999937, "pares_todos": 1799970000, "pares_evaluados": 121492, "similitudes": 12648, "grupos": 48471, "duplicados_unidos": 11529, "precision": 0.9979594216417911, "exhaustividad": 0.9484678893999002}, {"n": 120000, "segundos": 3.6889313570000013, "pares_todos": 7199940000, "pares_evaluados": 400832, "similitudes": 43855, "grupos": 97018, "duplicados_unidos": 22982, "precision": 0.9981231121147248, "exhaustividad": 0.9482878716112675}, {"n": 240000, "segundos": 11.771715995000022, "pares_todos": 28799880000, "pares_evaluados": 1442351, "similitudes": 168438, "grupos": 193848, "duplicados_unidos": 46152, "precision": 0.9974610030497147, "exhaustividad": 0.9486122675548154}], "extrapolacion": {"n": 120000, "pares": 7199940000, "us_por_par_base": 23.878752456304227, "us_por_par_corto": 0.3000867903046726, "horas_base": 47.75710693340085, "horas_corto": 0.6001685791628402}, "incremental": {"base": 118500, "nuevos": 1500, "incremental_s": 0.06775303900008112, "reproceso_s": 3.817566503999956, "misma_particion": true, "us_por_registro_nuevo": 45.168692666720744}, "memoria": {"n": 120000, "pico_mb": 85.49540424346924, "bytes_por_registro": 747.0702416666667}, "bloques": [{"regla": "R1", "bloques": 97235, "registros": 110913.0, "bloque_max": 4, "pares_candidatos": 17546.0}, {"regla": "R2", "bloques": 98008, "registros": 110454.0, "bloque_max": 4, "pares_candidatos": 15665.0}, {"regla": "R3", "bloques": 91251, "registros": 112822.0, "bloque_max": 7, "pares_candidatos": 29868.0}, {"regla": "R4", "bloques": 20578, "registros": 115157.0, "bloque_max": 21, "pares_candidatos": 344840.0}], "uniones_por_regla": {"R1": 13678, "R2": 5088, "R3": 3255, "R4": 961}, "uniones_falsas_por_regla": {"R1": 2, "R2": 3, "R3": 16, "R4": 2}, "comodin": {"telefono": "3000000000", "registros": 1227, "pares_evitados": 752151}, "revision": {"grupos": 767, "registros": 2349, "mezclas_reales": 18, "total_grupos": 97018}, "ejemplo": {"grupo": ["C000006", "C037587", "C051690"], "tecnica": ["C000006 ↔ C037587: R1 mismo documento · clave=•••••4755", "C000006 ↔ C051690: R3 mismo teléfono, nombre ≥ 0.80, sin conflicto · clave=••••••1344 · similitud=1.00"], "usuario": ["Unimos los registros C000006 y C037587 porque tienen el mismo número de documento.", "Unimos los registros C000006 y C051690 porque comparten teléfono y el nombre es casi idéntico."], "auditoria": [{"lote": "2026-12-08", "version_reglas": "2026.12-v1", "registro_a": "C000006", "registro_b": "C037587", "regla": "R1", "clave": "•••••4755", "similitud": null, "explicacion": "Unimos los registros C000006 y C037587 porque tienen el mismo número de documento."}, {"lote": "2026-12-08", "version_reglas": "2026.12-v1", "registro_a": "C000006", "registro_b": "C051690", "regla": "R3", "clave": "••••••1344", "similitud": 1.0, "explicacion": "Unimos los registros C000006 y C051690 porque comparten teléfono y el nombre es casi idéntico."}]}, "millon": {"n": 1000000, "segundos": 130.04697399500003, "pares_evaluados": 22833547, "similitudes": 2753192, "pares_por_regla": {"R4": 22366126, "R2": 104441, "R1": 114591, "R3": 248389}, "precision": 0.9956176552881925, "exhaustividad": 0.9493171927367315, "pares_predichos": 285920, "pares_reales": 299865}};
+const $ = id => document.getElementById(id);
+const fmt = (x, d = 0) => Number(x).toLocaleString('es-CO', {minimumFractionDigits: d, maximumFractionDigits: d});
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const COL = {R1: '#2f6bff', R2: '#8b5cf6', R3: '#0fb5a6', R4: '#f5a524'};
+const NOMBRE_REGLA = {R1: 'mismo documento', R2: 'mismo correo', R3: 'mismo teléfono y nombre ≥ 0,80', R4: 'misma fecha de nacimiento y nombre ≥ 0,88'};
+const PALETA = ['#ff6b6b', '#4dabf7', '#ffd43b', '#51cf66', '#cc5de8', '#ff922b', '#22b8cf', '#f06595', '#94d82d', '#845ef7', '#fcc419', '#20c997', '#ff8787', '#74c0fc', '#e599f7', '#ffa94d', '#63e6be', '#a9e34b'];
+
+const COMODINES = new Set(['sincorreo', 'notiene', 'ninguno', 'correo', 'na', 'no']);
+const PATRON = /^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/;
+const texto = s => (s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().split(/\s+/).filter(Boolean).join(' ');
+const digitos = s => (s || '').replace(/\D/g, '');
+const repetido = d => new Set(d.slice(-7)).size <= 1;
+const nDoc = s => { const d = digitos(s); return d.length >= 6 && !repetido(d) ? d : ''; };
+const nMail = s => { const c = texto(s).replace(/ /g, ''); return PATRON.test(c) && !COMODINES.has(c.split('@')[0]) ? c : ''; };
+const nTel = s => { const d = digitos(s).slice(-10); return d.length === 10 && !repetido(d) ? d : ''; };
+const nNom = s => texto(s).replace(/-/g, ' ').split(' ').filter(Boolean).sort().join(' ');
+const enmascarar = v => v.includes('@') ? v.slice(0, 2) + '•••@' + v.split('@')[1] : v.includes('-') ? '••••' + v.slice(4) : '•'.repeat(Math.max(v.length - 4, 0)) + v.slice(-4);
+
+function largo(a, b, alo, ahi, blo, bhi) {
+  let mejor = 0, bi = alo, bj = blo, prev = new Map();
+  for (let i = alo; i < ahi; i++) {
+    const cur = new Map();
+    for (let j = blo; j < bhi; j++) if (a[i] === b[j]) {
+      const k = (prev.get(j - 1) || 0) + 1; cur.set(j, k);
+      if (k > mejor) { mejor = k; bi = i - k + 1; bj = j - k + 1; }
+    }
+    prev = cur;
+  }
+  return [bi, bj, mejor];
+}
+function coinc(a, b, alo, ahi, blo, bhi) {
+  const [i, j, k] = largo(a, b, alo, ahi, blo, bhi);
+  return k ? k + coinc(a, b, alo, i, blo, j) + coinc(a, b, i + k, ahi, j + k, bhi) : 0;
+}
+const similitud = (a, b) => a.length + b.length ? 2 * coinc(a, b, 0, a.length, 0, b.length) / (a.length + b.length) : 1;
+
+const CLIENTES = MUESTRA.map((r, i) => ({i, id: r.id, raw: r, nom: nNom(r.nombre), doc: nDoc(r.documento), mail: nMail(r.correo), tel: nTel(r.telefono), nac: (r.nacimiento || '').trim()}));
+const sinConflicto = (a, b, r) => !(a.doc && b.doc && a.doc !== b.doc) && !(r === 'R3' && a.nac && b.nac && a.nac !== b.nac);
+
+class UF {
+  constructor() { this.p = new Map(); }
+  add(x) { if (!this.p.has(x)) this.p.set(x, x); }
+  find(x) { while (this.p.get(x) !== x) { this.p.set(x, this.p.get(this.p.get(x))); x = this.p.get(x); } return x; }
+  union(a, b) { const ra = this.find(a), rb = this.find(b); if (ra === rb) return false; this.p.set(rb, ra); return true; }
+}
+
+function todosLosPares(cs) {
+  const uf = new UF(), log = [], pasos = [];
+  cs.forEach(c => uf.add(c.id));
+  for (let x = 0; x < cs.length; x++) for (let y = x + 1; y < cs.length; y++) {
+    const a = cs[x], b = cs[y], sim = similitud(a.nom, b.nom);
+    let ev = null;
+    if (a.doc && a.doc === b.doc) ev = {r: 'R1', k: a.doc};
+    else if (a.mail && a.mail === b.mail) ev = {r: 'R2', k: a.mail};
+    else for (const [r, ka, kb, u] of [['R3', a.tel, b.tel, .8], ['R4', a.nac, b.nac, .88]])
+      if (!ev && ka && ka === kb && sinConflicto(a, b, r) && sim >= u) ev = {r, k: ka, s: sim};
+    pasos.push({a: a.i, b: b.i, r: ev && ev.r});
+    if (ev && uf.union(a.id, b.id)) log.push({a: a.id, b: b.id, ...ev});
+  }
+  return {uf, log, pasos, pares: pasos.length, sims: pasos.length};
+}
+
+function porBloques(cs) {
+  const uf = new UF(), log = [], pasos = [], idx = {R1: new Map(), R2: new Map(), R3: new Map(), R4: new Map()};
+  let pares = 0, sims = 0;
+  for (const c of cs) {
+    uf.add(c.id);
+    for (const [r, k] of [['R1', c.doc], ['R2', c.mail], ['R3', c.tel], ['R4', c.nac]]) {
+      if (!k) continue;
+      if (!idx[r].has(k)) idx[r].set(k, []);
+      const bloque = idx[r].get(k);
+      if (r === 'R1' || r === 'R2') {
+        if (bloque.length) { pares++; pasos.push({a: bloque[0].i, b: c.i, r}); if (uf.union(bloque[0].id, c.id)) log.push({a: bloque[0].id, b: c.id, r, k}); }
+      } else {
+        const u = r === 'R3' ? .8 : .88;
+        for (const o of bloque) {
+          pares++;
+          if (uf.find(o.id) === uf.find(c.id)) { pasos.push({a: o.i, b: c.i, r, igual: true}); continue; }
+          if (!sinConflicto(o, c, r)) { pasos.push({a: o.i, b: c.i, r, veto: true}); continue; }
+          const s = similitud(o.nom, c.nom); sims++;
+          pasos.push({a: o.i, b: c.i, r: s >= u ? r : null, cerca: r, s});
+          if (s >= u && uf.union(o.id, c.id)) log.push({a: o.id, b: c.id, r, k, s});
+        }
+      }
+      bloque.push(c);
+    }
+    pasos.push({nuevo: c.i});
+  }
+  return {uf, log, pasos, pares, sims, idx};
+}
+
+function grupos(res, cs) {
+  const m = new Map();
+  cs.forEach(c => { const r = res.uf.find(c.id); if (!m.has(r)) m.set(r, []); m.get(r).push(c); });
+  return [...m.values()].filter(g => g.length > 1).sort((x, y) => x[0].i - y[0].i);
+}
+const firma = (res, cs) => grupos(res, cs).map(g => g.map(c => c.id).sort().join(',')).sort().join('|');
+
+const stage = $('stage'), desk = $('desk'), cv = $('cv'), ctx = cv.getContext('2d');
+let tocado = false, modo = 'A', n = 48, cs = [], resA, resB, prog = 0, corriendo = false, gsel = -1, nivel = 'U', fichas = [], pos = [], raf = 0;
+
+function layout() {
+  const W = desk.clientWidth, H = desk.clientHeight, small = W < 620;
+  stage.classList.toggle('small', small);
+  const cols = small ? Math.min(8, Math.ceil(Math.sqrt(n * W / H * 1.1))) : Math.min(8, Math.ceil(Math.sqrt(n * W / H * 0.9)));
+  const rows = Math.ceil(n / cols);
+  const cw = Math.min(small ? 44 : 118, W / cols * (small ? .8 : .8)), ch = Math.min(small ? 32 : 44, H / rows * .66);
+  desk.style.setProperty('--cw', cw + 'px'); desk.style.setProperty('--ch', ch + 'px');
+  pos = cs.map((c, k) => { const col = k % cols, row = Math.floor(k / cols); return [(col + .5) / cols * W, (row + .5) / rows * H]; });
+  fichas.forEach((f, k) => { f.style.left = pos[k][0] + 'px'; f.style.top = pos[k][1] + 'px'; });
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  pintar();
+}
+
+function construir() {
+  cs = CLIENTES.slice(0, n);
+  resA = todosLosPares(cs); resB = porBloques(cs);
+  desk.querySelectorAll('.card').forEach(e => e.remove());
+  fichas = cs.map(c => {
+    const d = document.createElement('div');
+    d.className = 'card'; d.tabIndex = 0;
+    const ini = c.raw.nombre.split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+    d.innerHTML = `<span class="gb"></span><div class="nm"></div><div class="ini"></div><div class="dots"><i class="${c.doc ? 'on1' : ''}"></i><i class="${c.mail ? 'on2' : ''}"></i><i class="${c.tel ? 'on3' : ''}"></i><i class="${c.nac ? 'on4' : ''}"></i></div><span class="id"></span>`;
+    d.querySelector('.nm').textContent = c.raw.nombre;
+    d.querySelector('.ini').textContent = ini;
+    d.querySelector('.id').textContent = c.id.replace('C0000', '#');
+    d.title = `${c.raw.nombre} · ${c.id}`;
+    d.addEventListener('click', () => elegirPorFicha(c));
+    d.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); elegirPorFicha(c); } });
+    desk.appendChild(d);
+    return d;
+  });
+  const mA = resA.pares, mB = resB.pares;
+  $('vA').textContent = fmt(mA); $('vB').textContent = fmt(mB);
+  $('bA').style.width = '100%'; $('bB').style.width = Math.max(1.5, mB / mA * 100) + '%';
+  const igual = firma(resA, cs) === firma(resB, cs);
+  const ng = grupos(resB, cs).length;
+  $('verdict').textContent = igual ? `Mismo resultado: ${ng} grupos con ambos métodos, con ${fmt(mA / Math.max(mB, 1), 0)} veces menos comparaciones.` : 'Los métodos difieren.';
+  gsel = -1;
+  layout(); cajones(); listaGrupos(); explicar();
+  prog = total();
+  pintar();
+}
+
+const res = () => modo === 'A' ? resA : resB;
+const total = () => res().pasos.length;
+
+function pintar() {
+  const W = desk.clientWidth, H = desk.clientHeight;
+  ctx.clearRect(0, 0, W, H);
+  const r = res(), pasos = r.pasos, hasta = Math.min(prog, pasos.length);
+  let pares = 0, sims = 0;
+  const vistos = new Set();
+  if (modo === 'A') {
+    ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,77,94,0.22)';
+    ctx.beginPath();
+    for (let k = 0; k < hasta; k++) { const p = pasos[k]; ctx.moveTo(...pos[p.a]); ctx.lineTo(...pos[p.b]); }
+    ctx.stroke();
+    pares = sims = hasta;
+  } else {
+    for (let k = 0; k < hasta; k++) {
+      const p = pasos[k];
+      if (p.nuevo !== undefined) { vistos.add(p.nuevo); continue; }
+      pares++; if (p.s !== undefined) sims++;
+      ctx.save();
+      ctx.strokeStyle = COL[p.r || p.cerca || 'R4']; ctx.globalAlpha = p.r ? .95 : .55; ctx.lineWidth = p.r ? 2.4 : 1.4;
+      if (p.veto || p.igual || !p.r) ctx.setLineDash([4, 4]);
+      if (p.veto) ctx.strokeStyle = 'rgba(255,255,255,.7)';
+      curva(pos[p.a], pos[p.b]); ctx.restore();
+    }
+  }
+  if (modo === 'A') for (let k = 0; k < hasta; k++) { const p = pasos[k]; if (p.r) { ctx.save(); ctx.strokeStyle = COL[p.r]; ctx.lineWidth = 1.8; curva(pos[p.a], pos[p.b]); ctx.restore(); } }
+  const actual = hasta > 0 && hasta < pasos.length ? pasos[hasta - 1] : null;
+  fichas.forEach(f => f.classList.remove('cmp'));
+  if (actual && actual.a !== undefined) {
+    fichas[actual.a].classList.add('cmp'); fichas[actual.b].classList.add('cmp');
+    ctx.save(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.shadowColor = '#fff'; ctx.shadowBlur = 10; curva(pos[actual.a], pos[actual.b]); ctx.restore();
+  }
+  const fin = hasta >= pasos.length;
+  $('hPares').textContent = fmt(pares); $('hSims').textContent = fmt(sims);
+  const gs = fin ? grupos(r, cs) : [];
+  $('hGrupos').textContent = fin ? fmt(gs.length) : '…';
+  marcarGrupos(fin);
+  if (modo === 'B' && !fin) fichas.forEach((f, k) => f.classList.toggle('dim', !vistos.has(k) && !(actual && actual.b === k)));
+  $('play').textContent = corriendo ? 'Pausa' : fin ? 'Repetir' : 'Reproducir';
+}
+
+function curva(p, q) {
+  const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2 - Math.min(60, Math.hypot(q[0] - p[0], q[1] - p[1]) * .18);
+  ctx.beginPath(); ctx.moveTo(...p); ctx.quadraticCurveTo(mx, my, ...q); ctx.stroke();
+}
+
+function marcarGrupos(fin) {
+  const gs = grupos(resB, cs), color = new Map();
+  if (fin) gs.forEach((g, k) => g.forEach(c => color.set(c.i, [PALETA[k % PALETA.length], k])));
+  fichas.forEach((f, k) => {
+    const c = color.get(k);
+    f.classList.toggle('grp', !!c);
+    f.classList.toggle('sel', gsel >= 0 && !!c && c[1] === gsel);
+    f.classList.toggle('dim', tocado && gsel >= 0 && (!c || c[1] !== gsel));
+    if (c) { f.style.setProperty('--g', c[0]); f.querySelector('.gb').textContent = 'G' + (c[1] + 1); }
+  });
+}
+
+function paso() {
+  const t = total(), vel = modo === 'A' ? Math.max(1, Math.ceil(t / 330)) : 1;
+  prog = Math.min(t, prog + vel);
+  pintar();
+  if (prog < t && corriendo) raf = requestAnimationFrame(modo === 'A' ? paso : () => setTimeout(paso, 55));
+  else { corriendo = false; pintar(); }
+}
+function reproducir() {
+  if (corriendo) { corriendo = false; cancelAnimationFrame(raf); pintar(); return; }
+  if (prog >= total()) prog = 0;
+  gsel = -1; corriendo = true; paso();
+}
+function setModo(m) {
+  modo = m; corriendo = false; cancelAnimationFrame(raf);
+  $('mA').setAttribute('aria-pressed', m === 'A'); $('mB').setAttribute('aria-pressed', m === 'B');
+  const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  prog = reducido ? total() : 0;
+  if (reducido) pintar(); else reproducir();
+}
+
+function cajones() {
+  const nombres = {R1: ['R1 · Documento', 'documento'], R2: ['R2 · Correo', 'correo'], R3: ['R3 · Teléfono', 'teléfono'], R4: ['R4 · Nacimiento', 'fecha']};
+  $('drawers').innerHTML = Object.entries(resB.idx).map(([r, m]) => {
+    const llenos = [...m.entries()].filter(([, v]) => v.length > 1).sort((a, b) => b[1].length - a[1].length);
+    const solos = m.size - llenos.length;
+    return `<div class="drawer" style="--c:${COL[r]}"><h4>${nombres[r][0]}</h4><small>${fmt(m.size)} cajones · ${fmt(solos)} con un solo registro</small>${llenos.slice(0, 6).map(([k, v]) => `<div class="key"><span>${esc(enmascarar(k))}</span><em>×${v.length}</em></div>`).join('')}${llenos.length > 6 ? `<small style="margin-top:6px">y ${llenos.length - 6} más</small>` : ''}</div>`;
+  }).join('');
+}
+
+function listaGrupos() {
+  const gs = grupos(resB, cs);
+  $('groups').innerHTML = gs.map((g, k) => {
+    const reglas = [...new Set(resB.log.filter(e => g.some(c => c.id === e.a)).map(e => e.r))].join(' · ');
+    return `<button class="gbtn" style="--g:${PALETA[k % PALETA.length]}" data-k="${k}" aria-pressed="${k === gsel}">G${k + 1} · ${g.length} registros<small>${esc(reglas)}</small></button>`;
+  }).join('') || '<span style="color:#9fb0da;font-size:14px">Sin duplicados con estos clientes.</span>';
+  $('groups').querySelectorAll('.gbtn').forEach(b => b.addEventListener('click', () => { const k = +b.dataset.k; tocado = true; gsel = gsel === k ? -1 : k; listaGrupos(); explicar(); pintar(); }));
+}
+
+function elegirPorFicha(c) {
+  const gs = grupos(resB, cs), k = gs.findIndex(g => g.includes(c));
+  tocado = true; gsel = k; if (prog < total()) prog = total();
+  listaGrupos(); explicar(); pintar();
+  if (k < 0) $('exp').innerHTML = `<p>${esc(c.raw.nombre)} (${c.id}) no comparte ninguna clave válida con otro cliente que cumpla una regla: queda como registro único.</p>`;
+}
+
+function frase(e) {
+  const m = {R1: 'tienen el mismo número de documento', R2: 'usan el mismo correo electrónico', R3: 'comparten teléfono y el nombre es casi idéntico', R4: 'comparten fecha de nacimiento y el nombre es casi idéntico'};
+  return `Unimos los registros ${e.a} y ${e.b} porque ${m[e.r]}.`;
+}
+
+function explicar() {
+  const gs = grupos(resB, cs), g = gs[gsel];
+  if (!g) { $('exp').innerHTML = '<p>Elige un grupo (o toca una ficha) para ver la evidencia de cada unión.</p>'; return; }
+  const ids = new Set(g.map(c => c.id)), ev = resB.log.filter(e => ids.has(e.a));
+  let html;
+  if (nivel === 'U') html = '<ul>' + ev.map(e => `<li>${esc(frase(e))}</li>`).join('') + '</ul>';
+  else if (nivel === 'T') html = '<ul>' + ev.map(e => `<li><span class="tag" style="--c:${COL[e.r]}">${e.r}</span> <code>${e.a} ↔ ${e.b}</code> ${esc(NOMBRE_REGLA[e.r])} · clave <code>${esc(enmascarar(e.k))}</code>${e.s !== undefined ? ` · similitud <code>${fmt(e.s, 2)}</code>` : ''}</li>`).join('') + '</ul>';
+  else html = '<ul>' + ev.map(e => `<li><code>lote=2026-12-08 · reglas=2026.12-v1 · ${e.a},${e.b},${e.r},${esc(enmascarar(e.k))},${e.s !== undefined ? e.s.toFixed(3) : '—'}</code></li>`).join('') + '</ul>';
+  const docs = new Set(g.map(c => c.doc).filter(Boolean));
+  if (docs.size > 1) html += `<p class="warnline">En revisión humana: el grupo reúne ${docs.size} documentos distintos por encadenamiento.</p>`;
+  const nombres = g.map(c => `${c.id}: ${c.raw.nombre}`).join(' · ');
+  $('exp').innerHTML = html + `<p style="font-size:12.5px;color:#9fb0da;margin:8px 0 0">${esc(nombres)}</p>`;
+}
+
+$('mA').addEventListener('click', () => setModo('A'));
+$('mB').addEventListener('click', () => setModo('B'));
+$('play').addEventListener('click', reproducir);
+$('fin').addEventListener('click', () => { corriendo = false; cancelAnimationFrame(raf); prog = total(); pintar(); });
+const rangoN = $('n');
+const pintaRango = el => el.style.setProperty('--p', ((el.value - el.min) / (el.max - el.min) * 100) + '%');
+rangoN.addEventListener('input', () => { n = +rangoN.value; $('nOut').textContent = n; pintaRango(rangoN); corriendo = false; cancelAnimationFrame(raf); construir(); });
+pintaRango(rangoN);
+[['tU', 'U'], ['tT', 'T'], ['tA', 'A']].forEach(([id, v]) => $(id).addEventListener('click', () => { nivel = v; ['tU', 'tT', 'tA'].forEach(x => $(x).setAttribute('aria-selected', x === id)); explicar(); }));
+stage.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; const b = stage.getBoundingClientRect(); desk.style.setProperty('--ry', (((e.clientX - b.left) / b.width - .5) * 6).toFixed(2) + 'deg'); });
+stage.addEventListener('pointerleave', () => desk.style.setProperty('--ry', '0deg'));
+const roDesk = new ResizeObserver(() => layout());
+roDesk.observe(desk);
+construir();
+const primerGrupo = grupos(resB, cs).findIndex(g => g.length >= 3);
+gsel = primerGrupo; listaGrupos(); explicar(); pintar();
+
+/* ---------- diagnóstico ---------- */
+const LB = MED.linea_base, ES = MED.escala, EX = MED.extrapolacion;
+const usBase = EX.us_por_par_base, usCorto = EX.us_por_par_corto;
+const PB = [...LB.map(f => [f.n, f.bloques_s, f.bloques_pares]), ...ES.map(f => [f.n, f.segundos, f.pares_evaluados]), ...(MED.millon ? [[MED.millon.n, MED.millon.segundos, MED.millon.pares_evaluados]] : [])].sort((a, b) => a[0] - b[0]);
+const interp = col => x => {
+  let k = PB.findIndex(p => p[0] >= x); if (k < 0) k = PB.length - 1; if (k === 0) k = 1;
+  const [x0, a] = [PB[k - 1][0], PB[k - 1][col]], [x1, b] = [PB[k][0], PB[k][col]];
+  const t = (Math.log(x) - Math.log(x0)) / (Math.log(x1) - Math.log(x0));
+  return Math.exp(Math.log(a) + t * (Math.log(b) - Math.log(a)));
+};
+const tB = interp(1), paresB = interp(2);
+const tA = x => x * (x - 1) / 2 * usBase / 1e6, tC = x => x * (x - 1) / 2 * usCorto / 1e6;
+const dur = s => s >= 3 * 86400 ? fmt(s / 86400, 1) + ' días' : s >= 3600 ? fmt(s / 3600, 1) + ' h' : s >= 60 ? fmt(s / 60, 0) + ' min' : s >= 1 ? fmt(s, 1) + ' s' : fmt(s * 1000, 0) + ' ms';
+const MEDIDOS = [...LB.map(f => ({n: f.n, a: f.base_s, c: f.corto_s, b: f.bloques_s})), ...ES.map(f => ({n: f.n, b: f.segundos}))];
+if (MED.millon) MEDIDOS.push({n: MED.millon.n, b: MED.millon.segundos});
+const MARCAS = [[1e-3, '1 ms'], [1e-2, '10 ms'], [0.1, '100 ms'], [1, '1 s'], [10, '10 s'], [60, '1 min'], [600, '10 min'], [3600, '1 h'], [86400, '1 día'], [864000, '10 días'], [8640000, '100 días']];
+const nRedondo = () => { const v = 10 ** +rN.value, p = 10 ** (Math.floor(Math.log10(v)) - 1); return Math.round(v / p) * p; };
+const svgT = $('svgT'), rN = $('N');
+function drawT() {
+  const W = svgT.clientWidth, H = svgT.clientHeight, small = W < 520;
+  const m = {l: small ? 60 : 72, r: small ? 12 : 120, t: 16, b: 40};
+  const x0 = 2, x1 = 6, y0 = -3, y1 = 7;
+  const X = v => m.l + (Math.log10(v) - x0) / (x1 - x0) * (W - m.l - m.r);
+  const Y = s => m.t + (1 - (Math.log10(s) - y0) / (y1 - y0)) * (H - m.t - m.b);
+  const xs = []; for (let e = x0; e <= x1 + 1e-9; e += .05) xs.push(10 ** e);
+  const linea = (f, col, dash, desde = 100, hasta = 1e6) => `<path d="${xs.filter(v => v >= desde && v <= hasta).map((v, k) => (k ? 'L' : 'M') + X(v).toFixed(1) + ' ' + Y(Math.max(f(v), 1e-3)).toFixed(1)).join(' ')}" fill="none" stroke="${col}" stroke-width="2.6" ${dash ? 'stroke-dasharray="6 6"' : ''}/>`;
+  let s = '';
+  MARCAS.forEach(([v, l], k) => { if (small && k % 2) return; s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end">${l}</text>`; });
+  for (let e = x0; e <= x1; e++) s += `<text x="${X(10 ** e)}" y="${H - 14}" text-anchor="middle">${small ? (e >= 6 ? '1 M' : e >= 3 ? fmt(10 ** (e - 3)) + ' k' : fmt(10 ** e)) : fmt(10 ** e)}</text>`;
+  s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(14400)}" y2="${Y(14400)}" stroke="var(--ok)" stroke-width="2" stroke-dasharray="2 5"/><text x="${m.l + 6}" y="${Y(14400) - 7}" style="fill:var(--ok)">ventana nocturna: 4 h</text>`;
+  s += linea(tA, '#e11d48', true, 1500) + linea(tC, '#d97706', true, 1500);
+  s += `<path d="${LB.map((f, k) => (k ? 'L' : 'M') + X(f.n) + ' ' + Y(f.base_s)).join(' ')}" stroke="#e11d48" stroke-width="2.6" fill="none"/>`;
+  s += `<path d="${LB.map((f, k) => (k ? 'L' : 'M') + X(f.n) + ' ' + Y(f.corto_s)).join(' ')}" stroke="#d97706" stroke-width="2.6" fill="none"/>`;
+  const azul = MEDIDOS.filter(p => p.b).sort((a, b) => a.n - b.n);
+  s += `<path d="${azul.map((p, k) => (k ? 'L' : 'M') + X(p.n) + ' ' + Y(p.b)).join(' ')}" stroke="#2f6bff" stroke-width="2.6" fill="none"/>`;
+  MEDIDOS.forEach(p => { if (p.a) s += `<circle cx="${X(p.n)}" cy="${Y(p.a)}" r="4" fill="#e11d48"/>`; if (p.c) s += `<circle cx="${X(p.n)}" cy="${Y(p.c)}" r="4" fill="#d97706"/>`; if (p.b) s += `<circle cx="${X(p.n)}" cy="${Y(p.b)}" r="4" fill="#2f6bff"/>`; });
+  if (!small) s += `<text x="${W - m.r + 8}" y="${Y(tA(1e6)) + 4}" style="fill:#e11d48;font-weight:600">todos los pares</text><text x="${W - m.r + 8}" y="${Y(tC(1e6)) + 4}" style="fill:#d97706;font-weight:600">con cortocircuito</text><text x="${W - m.r + 8}" y="${Y(tB(1e6)) + 4}" style="fill:#2f6bff;font-weight:600">por bloques</text>`;
+  else s += `<text x="${X(2e5)}" y="${Y(tA(2e5)) - 10}" text-anchor="end" style="fill:#e11d48;font-weight:600">todos</text><text x="${X(1e6) - 4}" y="${Y(tB(1e6)) - 12}" text-anchor="end" style="fill:#2f6bff;font-weight:600">bloques</text>`;
+  const v = nRedondo();
+  s += `<line x1="${X(v)}" x2="${X(v)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--ink)" stroke-width="1.5"/>`;
+  [[tA(v), '#e11d48'], [tC(v), '#d97706'], [tB(v), '#2f6bff']].forEach(([t, c]) => s += `<circle cx="${X(v)}" cy="${Y(Math.max(t, 1e-3))}" r="7" fill="${c}" stroke="var(--bg)" stroke-width="3"/>`);
+  svgT.innerHTML = s;
+}
+function lecturaN() {
+  const v = nRedondo();
+  $('NOut').textContent = fmt(v) + ' registros';
+  const pa = v * (v - 1) / 2;
+  $('readN').innerHTML = [
+    ['#e11d48', fmt(pa), 'pares si se compara todo contra todo'],
+    ['#e11d48', dur(tA(v)), 'proceso actual (similitud en cada par)'],
+    ['#d97706', dur(tC(v)), 'solo reordenando condiciones'],
+    ['#2f6bff', dur(tB(v)), `por bloques · ≈ ${fmt(paresB(v))} pares`],
+  ].map(([c, val, l]) => `<div class="stat" style="--c:${c}"><div class="v">${val}</div><div class="l">${l}</div></div>`).join('');
+  pintaRango2(); drawT();
+}
+const pintaRango2 = () => rN.style.setProperty('--p', ((rN.value - rN.min) / (rN.max - rN.min) * 100) + '%');
+rN.addEventListener('input', lecturaN);
+const roT = new ResizeObserver(drawT); roT.observe(svgT);
+lecturaN();
+
+/* ---------- propuesta ---------- */
+const ESTACIONES = [
+  ['Validar y normalizar', 'Tildes, mayúsculas, formatos de teléfono y documento; descarta comodines.', 'v'],
+  ['Indexar por regla', 'Cuatro diccionarios hash: documento, correo, teléfono y fecha.', 'i'],
+  ['Comparar en el cajón', 'Primero igualdad y vetos; la similitud del nombre solo si hace falta.', 'c'],
+  ['Unir grupos', 'Union-find: transitividad en tiempo casi constante por operación.', 'u'],
+  ['Bitácora y revisión', 'Una fila por unión; los grupos con documentos distintos van a revisión.', 'b'],
+];
+const icono = t => {
+  const base = '<ellipse cx="60" cy="86" rx="44" ry="7" fill="currentColor" opacity=".08"/>';
+  if (t === 'v') return base + '<rect x="30" y="18" width="52" height="64" rx="8" fill="#fff" stroke="#c9d2e6"/><rect x="38" y="30" width="30" height="5" rx="2" fill="#2f6bff"/><rect x="38" y="42" width="36" height="5" rx="2" fill="#c9d2e6"/><rect x="38" y="54" width="24" height="5" rx="2" fill="#c9d2e6"/><circle cx="82" cy="70" r="15" fill="#16a34a"/><path d="M75 70l5 5 9-10" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>';
+  if (t === 'i') return base + [0, 1, 2, 3].map(k => `<rect x="${18 + k * 22}" y="${26 + (k % 2) * 6}" width="18" height="52" rx="5" fill="${['#2f6bff', '#8b5cf6', '#0fb5a6', '#f5a524'][k]}"/><rect x="${21 + k * 22}" y="${32 + (k % 2) * 6}" width="12" height="4" rx="2" fill="#fff" opacity=".8"/>`).join('');
+  if (t === 'c') return base + '<rect x="16" y="30" width="34" height="22" rx="5" fill="#fff" stroke="#c9d2e6"/><rect x="70" y="30" width="34" height="22" rx="5" fill="#fff" stroke="#c9d2e6"/><path d="M50 41 Q60 22 70 41" fill="none" stroke="#0fb5a6" stroke-width="3"/><text x="60" y="76" text-anchor="middle" style="font:700 16px var(--mono);fill:#0fb5a6;stroke:none">0,91</text>';
+  if (t === 'u') return base + '<circle cx="60" cy="28" r="10" fill="#2f6bff"/><circle cx="34" cy="64" r="10" fill="#8b5cf6"/><circle cx="86" cy="64" r="10" fill="#0fb5a6"/><path d="M52 35 39 56M68 35 81 56" stroke="#94a3b8" stroke-width="3"/>';
+  return base + '<rect x="26" y="16" width="68" height="66" rx="8" fill="#0f1f4a"/>' + [0, 1, 2, 3].map(k => `<rect x="36" y="${28 + k * 13}" width="${48 - (k % 2) * 14}" height="5" rx="2" fill="${k === 3 ? '#f5a524' : '#9cc1ff'}"/>`).join('');
+};
+$('pipe').innerHTML = ESTACIONES.map(([t, d, k], i) => `<div class="st"><svg viewBox="0 0 120 96" aria-hidden="true" style="color:var(--ink)">${icono(k)}${i < 4 ? '<path d="M110 40l7 8-7 8" fill="none" stroke="#94a3b8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' : ''}</svg><div><h4>${t}</h4><p>${d}</p></div></div>`).join('');
+const U = MED.uniones_por_regla, F = MED.uniones_falsas_por_regla, BQ = Object.fromEntries(MED.bloques.map(b => [b.regla, b]));
+const REGLAS = [
+  ['R1', 'Mismo documento', 'clave: documento normalizado', 'Igualdad exacta: no necesita similitud.'],
+  ['R2', 'Mismo correo', 'clave: correo normalizado', 'Igualdad exacta tras validar el formato.'],
+  ['R3', 'Mismo teléfono + nombre', 'clave: teléfono de 10 dígitos', 'Similitud ≥ 0,80; veto si documento o fecha difieren.'],
+  ['R4', 'Misma fecha + nombre', 'clave: fecha de nacimiento', 'Similitud ≥ 0,88; veto si el documento difiere.'],
+];
+$('rules').innerHTML = REGLAS.map(([r, t, k, d]) => `<div class="rule" style="--c:${COL[r]}"><span class="tag" style="--c:${COL[r]}">${r}</span><h3 style="margin-top:8px">${t}</h3><div class="k">${k}</div><p style="font-size:14.5px;margin-top:8px">${d}</p><div class="n">${fmt(U[r])} <small>uniones · ${fmt(F[r] || 0)} falsas</small></div><div class="note">cajón máximo: ${fmt(BQ[r].bloque_max)} registros</div></div>`).join('');
+
+/* ---------- eficiencia ---------- */
+const E120 = ES.find(f => f.n === 120000), M = MED.memoria, I = MED.incremental, C = MED.comodin;
+$('readE').innerHTML = [
+  ['#e11d48', fmt(E120.pares_todos), 'pares en el proceso actual'],
+  ['#2f6bff', fmt(E120.pares_evaluados), `pares por bloques (${fmt(E120.pares_todos / E120.pares_evaluados)} veces menos)`],
+  ['#e11d48', dur(EX.horas_base * 3600), 'lote actual, extrapolado'],
+  ['#2f6bff', dur(E120.segundos), `lote por bloques · pico de ${fmt(M.pico_mb)} MB`],
+].map(([c, v, l]) => `<div class="stat" style="--c:${c}"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
+const logw = (v, max) => Math.max(2, Math.log10(Math.max(v, 1)) / Math.log10(max) * 100);
+const filas = (lista, max) => lista.map(([l, v, txt, c]) => `<div class="row" style="--c:${c}"><div class="lab"><span>${l}</span><b>${txt}</b></div><div class="tr"><i style="width:${logw(v, max)}%"></i></div></div>`).join('');
+const simsCorto = Math.round(LB[LB.length - 1].corto_similitudes / LB[LB.length - 1].n * E120.n);
+$('rowsE').innerHTML = filas([
+  ['Pares · proceso actual', E120.pares_todos, fmt(E120.pares_todos), '#e11d48'],
+  ['Pares · por bloques', E120.pares_evaluados, fmt(E120.pares_evaluados), '#2f6bff'],
+  ['Similitudes · proceso actual', E120.pares_todos, fmt(E120.pares_todos), '#e11d48'],
+  ['Similitudes · por bloques', E120.similitudes, fmt(E120.similitudes), '#2f6bff'],
+  ['Milisegundos · proceso actual', EX.horas_base * 3.6e6, fmt(EX.horas_base * 3.6e6), '#e11d48'],
+  ['Milisegundos · con cortocircuito', EX.horas_corto * 3.6e6, fmt(EX.horas_corto * 3.6e6), '#d97706'],
+  ['Milisegundos · por bloques', E120.segundos * 1000, fmt(E120.segundos * 1000), '#2f6bff'],
+], E120.pares_todos);
+$('comodin').innerHTML = `<b>La validación también es eficiencia.</b> El teléfono comodín <span class="mono">${esc(C.telefono)}</span> aparece en ${fmt(C.registros)} registros. Sin filtrarlo formaría un cajón con ${fmt(C.pares_evitados)} pares: más que todos los demás cajones juntos (${fmt(E120.pares_evaluados)}).`;
+
+/* ---------- escalabilidad ---------- */
+const filasEsc = [...ES]; if (MED.millon) filasEsc.push({...MED.millon, pares_todos: MED.millon.n * (MED.millon.n - 1) / 2});
+$('tEsc').innerHTML = '<thead><tr><th>Registros</th><th>Segundos</th><th>Pares</th><th>Similitudes</th><th>Precisión</th><th>Exhaust.</th></tr></thead><tbody>' + filasEsc.map(f => `<tr><td>${fmt(f.n)}</td><td>${fmt(f.segundos, 1)}</td><td>${fmt(f.pares_evaluados)}</td><td>${fmt(f.similitudes)}</td><td>${fmt(f.precision * 100, 1)}&nbsp;%</td><td>${fmt(f.exhaustividad * 100, 1)}&nbsp;%</td></tr>`).join('') + '</tbody>';
+$('rowsI').innerHTML = filas([
+  [`Reprocesar ${fmt(I.base + I.nuevos)} registros`, I.reproceso_s * 1000, fmt(I.reproceso_s * 1000) + ' ms', '#e11d48'],
+  [`Agregar ${fmt(I.nuevos)} nuevos al índice`, I.incremental_s * 1000, fmt(I.incremental_s * 1000) + ' ms', '#2f6bff'],
+], I.reproceso_s * 1000 * 1.2) + `<p class="note" style="margin-top:4px">${fmt(I.us_por_registro_nuevo)} µs por registro nuevo · misma partición que el reproceso completo.</p>`;
+$('rowsD').innerHTML = filas([
+  ['Cajón comodín sin validar', C.registros, fmt(C.registros) + ' registros', '#e11d48'],
+  ['Cajón más grande (fecha)', BQ.R4.bloque_max, fmt(BQ.R4.bloque_max) + ' registros', '#f5a524'],
+  ['Cajón más grande (teléfono)', BQ.R3.bloque_max, fmt(BQ.R3.bloque_max) + ' registros', '#0fb5a6'],
+  ['Cajón promedio (fecha)', BQ.R4.registros / BQ.R4.bloques, fmt(BQ.R4.registros / BQ.R4.bloques, 1) + ' registros', '#2f6bff'],
+], C.registros * 1.2);
+
+if (MED.millon) $('notaMillon').innerHTML = `Con un millón de registros, el cajón de fecha aporta ${fmt(MED.millon.pares_por_regla.R4)} de los ${fmt(MED.millon.pares_evaluados)} pares (${fmt(MED.millon.pares_por_regla.R4 / MED.millon.pares_evaluados * 100, 0)}&nbsp;%). Para crecer más conviene dividirlo con una segunda clave, por ejemplo un código fonético del apellido, y medir cuánta exhaustividad se pierde.`;
+
+/* ---------- explicabilidad ---------- */
+const EJ = MED.ejemplo, RV = MED.revision;
+$('niveles').innerHTML = [
+  ['Persona usuaria', 'Una frase clara y accionable, sin datos internos.', EJ.usuario.map(t => `<li>${esc(t)}</li>`).join('')],
+  ['Equipo técnico', 'Regla, clave enmascarada y puntaje para depurar umbrales.', EJ.tecnica.map(t => `<li><code>${esc(t)}</code></li>`).join('')],
+  ['Auditoría', 'Fila por unión con lote y versión de reglas, para reproducir la decisión.', EJ.auditoria.map(f => `<li><code>${esc([f.lote, f.version_reglas, f.registro_a, f.registro_b, f.regla, f.clave, f.similitud == null ? '—' : f.similitud.toFixed(3)].join(' · '))}</code></li>`).join('')],
+].map(([t, d, li]) => `<div class="lvl"><div class="who2">${t}</div><p style="font-size:14.5px">${d}</p><ul>${li}</ul></div>`).join('');
+$('revision').innerHTML = `<b>Cola de revisión humana.</b> Una unión es entre pares, pero los grupos se forman por transitividad: dos registros con documentos distintos pueden quedar juntos a través de un tercero sin documento. En la corrida de 120.000 clientes, ${fmt(RV.grupos)} grupos (${fmt(RV.grupos / RV.total_grupos * 100, 1)}&nbsp;% del total) quedaron marcados para revisión; ${fmt(RV.mezclas_reales)} de ellos mezclaban personas distintas y el resto eran la misma persona con un documento mal digitado.`;
+
+/* ---------- cierre ---------- */
+const E = MED.escala.find(f => f.n === 120000);
+$('riesgos').innerHTML = [
+  ['#e11d48', `<b>Duplicados sin clave común.</b> Si dos registros difieren a la vez en documento, correo, teléfono y fecha, ninguna regla los une: la exhaustividad medida es ${fmt(E.exhaustividad * 100, 1)}&nbsp;%.`],
+  ['#f5a524', `<b>Familias que comparten teléfono.</b> Los vetos reducen el problema, pero ${fmt(F.R3 || 0)} de las ${fmt(Object.values(F).reduce((a, b) => a + b, 0))} uniones falsas vienen de R3.`],
+  ['#8b5cf6', '<b>Datos personales en la bitácora.</b> Debe guardar claves enmascaradas, con acceso restringido y tiempo de retención definido (Ley 1581 de 2012).'],
+  ['#0fb5a6', `<b>Crecimiento del cajón de fecha.</b> Con un millón de registros, R4 aporta el ${MED.millon ? fmt(MED.millon.pares_por_regla.R4 / MED.millon.pares_evaluados * 100, 0) : '98'}&nbsp;% de los pares. Para crecer más hará falta una segunda clave y medir su efecto en la exhaustividad.`],
+].map(([c, t]) => `<li style="--c:${c}"><span>${t}</span></li>`).join('');
+$('readC').innerHTML = [
+  ['#16a34a', fmt(E.precision * 100, 1) + '\u00a0%', 'precisión por pares'],
+  ['#2f6bff', fmt(E.exhaustividad * 100, 1) + '\u00a0%', 'exhaustividad por pares'],
+].map(([c, v, l]) => `<div class="stat" style="--c:${c};background:rgba(255,255,255,.07)"><div class="v" style="color:#fff">${v}</div><div class="l" style="color:#cdd7f3">${l}</div></div>`).join('');
+
+$('copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('code').textContent); $('copy').textContent = 'Copiado'; }
+  catch { $('copy').textContent = 'Selecciona y copia'; }
+  setTimeout(() => $('copy').textContent = 'Copiar código', 1800);
+});
+}
+</script>
+</body>
+</html>

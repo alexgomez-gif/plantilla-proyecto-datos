@@ -1,0 +1,1 @@
+{"n": 1000000, "segundos": 130.04697399500003, "pares_evaluados": 22833547, "similitudes": 2753192, "pares_por_regla": {"R4": 22366126, "R2": 104441, "R1": 114591, "R3": 248389}, "precision": 0.9956176552881925, "exhaustividad": 0.9493171927367315, "pares_predichos": 285920, "pares_reales": 299865}

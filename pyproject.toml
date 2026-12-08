@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "proyecto"
 version = "0.1.0"
-description = "Descripción breve del proyecto"
+description = "Deduplicación de clientes por índices de bloqueo (ACT12, Alex Gómez)"
 requires-python = ">=3.12"
 
 [tool.setuptools.packages.find]
