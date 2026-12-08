@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="Alex Gómez">
+<title>Deduplicación por bloques · ACT12 · Alex Gómez</title>
+<meta name="claude:search" content="Presentación interactiva en forma de juego por niveles sobre deduplicar una base de clientes comparando solo dentro de bloques por clave, en lugar de todos los pares. Un mapa nocturno con estrellas lleva por cartas que se voltean, un quiz, un simulador de fichas y cajones, marcadores de eficiencia y escalabilidad, lentes de explicabilidad y riesgos. Cierra con un taller de código Python comentado línea a línea, con modo captura para pantallazos.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE   explicador técnico de curso convertido en juego corto: frases de una línea, todo se toca
+   IDEA    el fichero nocturno: fichas de clientes, cajones por clave y un mapa de niveles con estrellas
+   PICTURE cada nivel tiene su pieza grande: cartas, gráfica, ruta con estaciones, escritorio, nube de puntos, código
+   COLOUR  noche azul tinta en toda la página; papel blanco para las fichas; una tinta por regla (R1 azul, R2 violeta, R3 turquesa, R4 ámbar); rojo para el costo; oro para las estrellas
+   TYPE    Fraunces para títulos y cifras, Inter para texto, JetBrains Mono para claves y código
+   LAYOUT  cabecera y mapa de niveles arriba; un nivel a la vista con su objetivo a la derecha; en el móvil se apila título, pieza, controles
+   Autor: Alex Gómez (con asistencia de IA: Claude, Anthropic). */
+:root{color-scheme:dark;--bg:#0a1430;--bg2:#0f1d45;--pan:rgba(255,255,255,.055);--ink:#eef2ff;--mut:#a9b6dc;--line:rgba(160,190,255,.2);--night:#0a1430;--r1:#2f6bff;--r2:#8b5cf6;--r3:#0fb5a6;--r4:#f5a524;--r1t:#8fb0ff;--r2t:#c4a8ff;--r3t:#5fe0d2;--r4t:#ffc766;--cost:#ff4d5e;--costt:#ff8a95;--ok:#22c55e;--okt:#86efac;--gold:#ffd166;--sans:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;--disp:'Fraunces',Georgia,'Times New Roman',serif;--mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:96px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(24px,3.4vw,48px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--disp);font-weight:600;letter-spacing:-.015em;line-height:1.08;text-wrap:balance;margin:0}
+h2{font-size:clamp(28px,3.4vw,42px)}
+h3{font-size:20px;margin-bottom:8px}
+p{margin:0 0 10px;max-width:70ch}
+.mono{font-family:var(--mono);font-variant-ligatures:none}
+.mut{color:var(--mut)}
+.small{font-size:13.5px;color:var(--mut)}
+.top{background:radial-gradient(1100px 520px at 80% -20%,#1d3f9a 0%,#12245a 40%,var(--bg) 100%);padding-bottom:20px}
+.head{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px 40px;align-items:end}
+.head h1{font-size:clamp(30px,4.2vw,50px)}
+.head p{color:#c3cdea;margin:12px 0 0;font-size:17px}
+.who{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.chip{font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.07);white-space:nowrap}
+.chip.y{background:#fff;color:var(--night);border-color:#fff}
+.prog{display:flex;align-items:center;gap:10px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.stars{display:flex;gap:3px}
+.stars i{width:20px;height:20px;font-style:normal;text-align:center;font:700 16px/20px var(--sans);color:rgba(160,190,255,.35);transition:color .3s,transform .3s}
+.stars i.on{color:var(--gold);transform:scale(1.15)}
+.prog b{font-weight:600;font-size:14px;color:#dfe7ff;white-space:nowrap}
+.map{position:relative;z-index:6;background:rgba(10,20,48,.95);border-block:1px solid var(--line);overflow-x:auto;scrollbar-width:none;padding:0 max(4vw,16px)}
+.map::-webkit-scrollbar{display:none}
+@media(min-width:900px){.map{position:sticky;top:0;backdrop-filter:blur(6px)}}
+.track{display:flex;gap:4px;width:max-content;min-width:min(100%,1240px);margin:0 auto;justify-content:space-between;padding:10px 0 8px;background:repeating-linear-gradient(90deg,rgba(160,190,255,.35) 0 6px,transparent 6px 12px) 0 33px/100% 2px no-repeat}
+.nd{display:flex;flex-direction:column;align-items:center;gap:5px;width:84px;padding:0;border:0;background:none;cursor:pointer;color:var(--mut);font-weight:600;font-size:13px;line-height:1.2;text-align:center}
+.nd .c{position:relative;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--bg2);border:2px solid rgba(160,190,255,.35);transition:background .25s,border-color .25s,box-shadow .25s}
+.nd svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.nd:hover .c,.nd:focus-visible .c{border-color:#9cc1ff}
+.nd:focus-visible{outline:none}
+.nd[aria-current=step]{color:#fff}
+.nd[aria-current=step] .c{background:#fff;color:var(--night);border-color:#fff;box-shadow:0 0 0 5px rgba(156,193,255,.25)}
+.nd.ok .c::after{content:"★";position:absolute;top:-7px;right:-7px;width:20px;height:20px;border-radius:50%;background:var(--gold);color:#3a2a00;font:700 12px/20px var(--sans);text-align:center}
+.lvl[hidden]{display:none}
+.lh{display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,330px);gap:16px 36px;align-items:end;margin-bottom:22px}
+.lh .sub{color:var(--mut);font-size:17px;margin:10px 0 0}
+.obj{border:1px solid var(--line);background:var(--pan);border-radius:16px;padding:12px 14px;font-size:14px;color:#dfe7ff;transition:border-color .3s,background .3s}
+.obj b{display:block;font-size:13px;color:var(--mut);font-weight:600}
+.obj .pips{display:flex;gap:4px;margin-top:8px;flex-wrap:wrap}
+.obj .pips i{width:18px;height:6px;border-radius:3px;background:rgba(160,190,255,.22)}
+.obj .pips i.on{background:var(--gold)}
+.obj.done{border-color:var(--gold);background:rgba(255,209,102,.08)}
+.obj.done b{color:var(--gold)}
+.lf{display:flex;justify-content:space-between;gap:12px;margin-top:30px;flex-wrap:wrap}
+.btn{font:600 15px var(--sans);border:0;border-radius:11px;min-height:44px;padding:0 18px;cursor:pointer;background:#fff;color:var(--night)}
+.btn.g{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.22)}
+.btn:focus-visible,.seg button:focus-visible,.flip:focus-visible,.stn:focus-visible,.pin:focus-visible,.nt:focus-visible,.tab:focus-visible,input[type=range]:focus-visible{outline:3px solid #9cc1ff;outline-offset:2px}
+.box{background:var(--pan);border:1px solid var(--line);border-radius:18px;padding:16px}
+.paper{background:#fff;color:#0f172a;border-radius:14px;padding:16px 18px;box-shadow:0 1px 0 #fff inset,0 -3px 0 #d6dbe8 inset,0 14px 28px rgba(0,0,0,.35)}
+.paper .mut{color:#4b5568}
+.tag{display:inline-block;font:700 12px var(--sans);padding:2px 8px;border-radius:6px;color:#fff;background:var(--c)}
+.flip{display:grid;width:100%;perspective:1000px;border:0;background:none;padding:0;text-align:left;cursor:pointer}
+.flip .in{display:grid;height:100%;transition:transform .55s cubic-bezier(.2,.8,.2,1);transform-style:preserve-3d}
+.flip[aria-pressed=true] .in{transform:rotateY(180deg)}
+.flip .f,.flip .b{grid-area:1/1;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:16px;padding:16px;min-height:158px;display:flex;flex-direction:column;gap:6px}
+.flip .f{background:linear-gradient(160deg,#1c3676,#12245a);border:1px solid var(--line)}
+.flip:hover .f{border-color:#9cc1ff}
+.flip .b{transform:rotateY(180deg);background:#fff;color:#0f172a;font-size:14.5px;line-height:1.45;box-shadow:0 14px 28px rgba(0,0,0,.35)}
+.flip .k{font-size:13px;color:var(--mut);font-weight:600}
+.flip .big{font:600 clamp(20px,2vw,24px)/1.12 var(--disp);color:#fff}
+.flip .turn{margin-top:auto;font-size:13px;color:#9fb0da;display:flex;align-items:center;gap:6px}
+.flip .turn svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2}
+.flip .b b{font-weight:700}
+.flip .b .bk{font-size:12.5px;color:#4b5568;font-weight:600}
+.deck{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.ico{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:rgba(255,255,255,.08);color:var(--c,#9cc1ff);margin-bottom:4px}
+.ico svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.duo{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:16px;position:relative}
+.fig{position:relative;min-height:380px}
+.fig>svg,.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+svg text{font-family:var(--sans);font-size:13px;paint-order:stroke;stroke:var(--bg);stroke-width:4px;fill:var(--mut)}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.stat .v{font:600 clamp(18px,2.1vw,27px)/1.1 var(--disp);white-space:nowrap;color:var(--c,#fff)}
+.stat .l{font-size:13.5px;color:var(--mut)}
+.slider{display:grid;gap:6px;margin-bottom:12px;font-weight:600}
+.slider output{font-family:var(--mono);font-weight:500;color:#fff}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,#9cc1ff var(--p,50%),rgba(255,255,255,.2) var(--p,50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:rgba(255,255,255,.2)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:#9cc1ff}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radius:50%;background:#fff}
+.gate{position:absolute;inset:-6px;z-index:3;display:grid;place-items:center;padding:20px;border-radius:20px;background:rgba(10,20,48,.8);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
+.gate[hidden]{display:none}
+.quiz{max-width:560px;text-align:center}
+.quiz h3{font-size:clamp(22px,2.6vw,30px);margin-bottom:16px}
+.opts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.opts button{min-height:52px;padding:0 20px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);font:600 17px var(--sans);cursor:pointer}
+.opts button:hover{background:rgba(255,255,255,.16)}
+.opts button.si{background:var(--ok);border-color:var(--ok)}
+.opts button.no{background:rgba(255,77,94,.3);border-color:var(--cost)}
+.fb{min-height:52px;margin:14px auto 10px;font-size:16px;color:#dfe7ff}
+details{margin-top:12px;font-size:14px;color:var(--mut)}
+summary{cursor:pointer;font-weight:600;color:#dfe7ff;min-height:32px}
+.route{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;padding-top:34px}
+.token{position:absolute;top:0;left:10%;width:40px;height:28px;margin-left:-20px;border-radius:6px;background:#fff;box-shadow:0 6px 12px rgba(0,0,0,.4);transition:left .55s cubic-bezier(.2,.8,.2,1)}
+.token::before{content:"";position:absolute;left:7px;right:9px;top:7px;height:4px;border-radius:2px;background:var(--r1)}
+.token::after{content:"";position:absolute;left:7px;right:15px;top:15px;height:4px;border-radius:2px;background:#c9d2e6}
+.stn{border:1px solid transparent;border-radius:16px;background:none;padding:6px 4px 10px;cursor:pointer;text-align:center;color:var(--mut);font-weight:600;font-size:14px}
+.stn svg{width:100%;height:88px;display:block}
+.stn:hover{background:var(--pan)}
+.stn[aria-pressed=true]{background:var(--pan);border-color:#9cc1ff;color:#fff}
+.stn.seen::after{content:"✓";display:inline-block;margin-left:6px;color:var(--gold)}
+.stfi{margin-top:12px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:center}
+.stfi .n{font:700 34px/1 var(--disp);color:var(--r1)}
+.stfi h3{margin:0;color:#0f172a}
+.stfi p{grid-column:2;margin:0;font-size:15.5px}
+.sec{margin-top:26px}
+.sec>h3{margin-bottom:12px}
+.sim{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:16px}
+.stage{position:relative;border-radius:22px;background:radial-gradient(700px 420px at 50% 30%,#1b3577 0%,#0f1f4a 55%,#0a1430 100%);border:1px solid rgba(150,180,255,.18);box-shadow:0 30px 60px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.08);perspective:1500px;overflow:hidden;min-height:520px}
+.desk{position:absolute;inset:58px 22px 74px;transform-style:preserve-3d;transform:rotateX(16deg) rotateY(var(--ry,0deg));transform-origin:50% 60%;transition:transform .5s ease}
+.desk canvas{position:absolute;inset:0;width:100%;height:100%;transform:translateZ(1px);pointer-events:none}
+.card{position:absolute;width:var(--cw);height:var(--ch);margin:calc(var(--ch)/-2) 0 0 calc(var(--cw)/-2);background:#fff;color:#0f172a;border-radius:9px;padding:6px 8px 5px;font-size:11.5px;line-height:1.18;box-shadow:0 1px 0 #fff inset,0 -3px 0 #d6dbe8 inset,0 8px 14px rgba(0,0,0,.35);transform:translateZ(0);transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s,opacity .3s,outline-color .3s;outline:3px solid transparent;outline-offset:2px;cursor:pointer}
+.card .nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:2px}
+.card .ini{display:none;font-weight:700;font-size:13px;text-align:center}
+.card .dots{display:flex;gap:4px;margin-top:5px}
+.card .dots i{width:8px;height:8px;border-radius:50%;background:#dfe3ec}
+.card .dots i.on1{background:var(--r1)}.card .dots i.on2{background:var(--r2)}.card .dots i.on3{background:var(--r3)}.card .dots i.on4{background:var(--r4)}
+.card .id{position:absolute;right:7px;bottom:4px;font:500 9.5px var(--mono);color:#7b8499}
+.card.cmp{transform:translateZ(46px) scale(1.08);box-shadow:0 0 0 2px #fff,0 22px 34px rgba(0,0,0,.55)}
+.card.grp{outline-color:var(--g)}
+.card.dim{opacity:.28}
+.card.sel{transform:translateZ(60px) scale(1.12);box-shadow:0 26px 40px rgba(0,0,0,.6)}
+.card .gb{position:absolute;top:-9px;left:-7px;min-width:22px;height:18px;padding:0 5px;border-radius:9px;background:var(--g);color:#fff;font:700 10px/18px var(--sans);text-align:center;display:none}
+.card.grp .gb{display:block}
+.stage.small .card .nm,.stage.small .card .id{display:none}
+.stage.small .card .ini{display:block}
+.stage.small .card{padding:4px}
+.stage.small .card .dots{justify-content:center;gap:3px}
+.stage.small .card .dots i{width:6px;height:6px}
+.hud{position:absolute;left:14px;right:14px;top:12px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
+.hud span{font-size:13px;color:#dfe7ff;background:rgba(8,16,40,.62);border:1px solid rgba(160,190,255,.22);padding:5px 10px;border-radius:9px;white-space:nowrap}
+.hud b{font-family:var(--mono);color:#fff;font-weight:500}
+.ctl{position:absolute;left:14px;right:14px;bottom:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.seg{display:inline-flex;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:3px;flex-wrap:wrap}
+.seg button{font:600 14px var(--sans);border:0;border-radius:9px;min-height:40px;padding:0 14px;cursor:pointer;color:#dbe4ff;background:transparent}
+.seg button[aria-pressed=true],.seg button[aria-selected=true]{background:#fff;color:var(--night)}
+.ctl .btn{min-height:40px;font-size:14px;padding:0 14px}
+.rng{display:flex;align-items:center;gap:8px;color:#dbe4ff;font-size:14px;font-weight:600}
+.rng output{font-family:var(--mono);min-width:2ch}
+.rng input{width:140px}
+.side{display:flex;flex-direction:column;gap:12px}
+.vs{display:grid;gap:10px;margin-top:6px}
+.vs .lab{display:flex;justify-content:space-between;font-size:13px;color:#c9d3ef;gap:8px}
+.vs .lab b{font-family:var(--mono);font-weight:500;color:#fff;white-space:nowrap}
+.bar{height:12px;border-radius:6px;background:rgba(255,255,255,.1);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:6px;transition:width .6s ease}
+.verdict{margin-top:10px;font-size:14px;color:var(--okt)}
+.legend{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;font-size:13px;color:#c9d3ef;margin-top:4px}
+.legend i{width:22px;height:4px;border-radius:2px;align-self:center}
+.under{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;margin-top:16px}
+.drawers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:8px}
+.drawer{background:rgba(255,255,255,.05);border-radius:12px;border:1px solid var(--line);padding:10px}
+.drawer h4{margin:0 0 4px;font-size:13px;color:#fff;display:flex;align-items:center;gap:6px}
+.drawer h4::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--c)}
+.drawer small{display:block;color:#9fb0da;font-size:12.5px;margin-bottom:6px}
+.key{display:flex;justify-content:space-between;gap:6px;font:500 12px var(--mono);color:#e6ecff;background:rgba(255,255,255,.07);border-radius:7px;padding:4px 7px;margin-top:5px}
+.key span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.key em{flex:none;font-style:normal;color:var(--c)}
+.groups{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.gbtn{font:600 13px var(--sans);color:#fff;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-left:5px solid var(--g);border-radius:10px;min-height:40px;padding:4px 10px;cursor:pointer;text-align:left}
+.gbtn[aria-pressed=true]{background:rgba(255,255,255,.2)}
+.gbtn small{display:block;font-weight:500;color:#aebbe0;font-size:12px}
+.lens{margin:12px 0 8px}
+.exp{font-size:14px;color:#e3e9fb;min-height:84px}
+.exp ul{margin:0;padding-left:18px}
+.exp li{margin-bottom:6px}
+.exp code,.lensp code{font-variant-ligatures:none;font-family:var(--mono);font-size:12.5px;color:#fff;overflow-wrap:anywhere}
+.warnline{margin-top:8px;font-size:13.5px;color:#ffd99a}
+.rec{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:stretch}
+.rec>.box:first-child{display:flex;flex-direction:column}
+.dotsfig{min-height:330px;flex:1}
+.cap{display:flex;gap:16px;flex-wrap:wrap;font-size:13.5px;color:var(--mut);margin-top:10px}
+.cap span{display:flex;align-items:center;gap:6px}
+.cap i{width:10px;height:10px;border-radius:50%}
+.score h3{margin-bottom:2px}
+.bf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 14px;margin-top:14px}
+.bf .lb{grid-column:1/-1;font-size:14px;font-weight:600;color:#dfe7ff}
+.bf .sd .vv{font:500 13px var(--mono);white-space:nowrap;color:var(--c)}
+.bf .sd .tr{height:12px;border-radius:6px;background:rgba(255,255,255,.08);margin-top:3px;overflow:hidden;display:flex}
+.bf .sd:first-of-type{text-align:right}
+.bf .sd:first-of-type .tr{justify-content:flex-end}
+.bf .tr i{display:block;height:100%;border-radius:6px;background:var(--c)}
+.factor{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:6px 0 2px}
+.factor b{font:700 clamp(38px,5vw,56px)/1 var(--disp);color:#fff}
+.deck3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.tabs2{margin-bottom:16px}
+.pane[hidden]{display:none}
+.two{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px 28px;align-items:start}
+.two.ancho{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}
+.rows{display:grid;gap:8px}
+.nrow{display:grid;grid-template-columns:7.5em minmax(0,1fr) 5em;gap:10px;align-items:center;border:1px solid transparent;border-radius:12px;background:none;padding:6px 8px;cursor:pointer;text-align:left;font-size:14.5px}
+.nrow:hover{background:var(--pan)}
+.nrow[aria-pressed=true]{background:var(--pan);border-color:#9cc1ff}
+.nrow b{font-family:var(--mono);font-weight:500;text-align:right;white-space:nowrap}
+.nrow .tr,.row .tr{height:12px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden}
+.nrow .tr i,.row .tr i{display:block;height:100%;border-radius:6px;background:var(--c,#6f9bff)}
+.row .lab{display:flex;justify-content:space-between;gap:10px;font-size:14.5px}
+.row .lab b{font-family:var(--mono);font-weight:500;white-space:nowrap}
+.row .tr{margin-top:5px;height:14px}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:10px 0 0;font-size:15px}
+.kv dt{color:#4b5568}
+.kv dd{margin:0;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.nbig{font:700 clamp(30px,3.4vw,40px)/1 var(--disp)}
+.netbox{container-type:inline-size}
+.net{display:grid;grid-template-columns:auto minmax(64px,1fr) auto minmax(64px,1fr) auto;align-items:center;margin:6px 0 16px}
+.node{background:#fff;color:#0f172a;border-radius:12px;padding:8px 12px;font:600 15px var(--mono);box-shadow:0 10px 20px rgba(0,0,0,.35);white-space:nowrap}
+.node small{display:block;font:500 12px var(--sans);color:#4b5568}
+.edge{display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;cursor:pointer;padding:6px 2px;min-width:0;font-size:13px;line-height:1.25;text-align:center;color:var(--mut)}
+.edge .ln{width:100%;height:4px;border-radius:2px;background:var(--c)}
+.edge[aria-pressed=true]{color:#fff}
+.edge[aria-pressed=true] .ln{height:6px;box-shadow:0 0 12px var(--c)}
+@container (max-width:560px){.net{grid-template-columns:auto;justify-content:center;justify-items:center}.edge{flex-direction:row;padding:8px}.edge .ln{width:4px;height:34px}.edge[aria-pressed=true] .ln{width:6px;height:34px}}
+.lensp{min-height:120px}
+.lensp ul{margin:8px 0 0;padding-left:18px;font-size:15px}
+.lensp li{margin-bottom:8px;padding:4px 8px;border-radius:8px}
+.lensp li.sel{background:rgba(156,193,255,.14)}
+.fun{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.fun div{position:relative;background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.fun div+div::before{content:"→";position:absolute;left:-12px;top:50%;transform:translate(-50%,-50%);color:var(--mut);font-weight:700}
+.fun b{display:block;font:600 clamp(22px,2.4vw,28px)/1.1 var(--disp);color:var(--c,#fff)}
+.fun span{font-size:13.5px;color:var(--mut)}
+.deck4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.reco{margin-top:22px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;background:linear-gradient(160deg,#152b66,#0f1f4a);border:1px solid var(--line);border-radius:20px;padding:20px}
+.steps{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px;counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:center;font-size:15px}
+.steps li::before{content:counter(s);width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#fff;color:var(--night);font:700 15px var(--sans)}
+.trio{display:grid;gap:8px;font-size:14.5px;margin-top:12px}
+.trio b{color:#fff}
+.lab9{display:grid;grid-template-columns:210px minmax(0,1fr) 290px;gap:16px;align-items:start}
+.tabsv{display:flex;flex-direction:column;gap:4px;position:sticky;top:96px}
+.tabsv h4{margin:10px 0 2px;font-size:12.5px;color:var(--mut);font-weight:600}
+.tabsv h4:first-child{margin-top:0}
+.tab{border:1px solid transparent;border-radius:10px;background:none;text-align:left;padding:7px 10px;cursor:pointer;font-size:14px;font-weight:600;color:#dbe4ff;min-height:38px}
+.tab:hover{background:var(--pan)}
+.tab[aria-selected=true]{background:#fff;color:var(--night)}
+.tab.seen:not([aria-selected=true])::after{content:" ✓";color:var(--gold)}
+.codetop{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.codetop p{margin:0;font-size:15px;color:#dfe7ff}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.acts .btn{min-height:40px;font-size:14px;padding:0 14px}
+.win{background:#0c1633;border:1px solid rgba(160,190,255,.24);border-radius:14px;overflow:hidden;box-shadow:0 20px 40px rgba(0,0,0,.35)}
+.wbar{display:flex;align-items:center;gap:10px;padding:9px 14px;background:#0a1230;border-bottom:1px solid rgba(160,190,255,.16);font:500 13px var(--mono);color:#a9b6dc;flex-wrap:wrap}
+.wbar .dots3{display:flex;gap:6px}
+.wbar .dots3 i{width:11px;height:11px;border-radius:50%;background:#ff5f57}
+.wbar .dots3 i+i{background:#febc2e}
+.wbar .dots3 i+i+i{background:#28c840}
+.wbar .fn{color:#fff;overflow-wrap:anywhere}
+.wbar .lr{margin-left:auto;white-space:nowrap}
+.cbody{overflow-x:auto;padding:10px 0}
+.lines{display:grid;width:max-content;min-width:100%}
+.ln{display:grid;grid-template-columns:3.4em 26px max-content;align-items:start;font:400 13.5px/1.62 var(--mono);font-variant-ligatures:none;color:#e7ecff;padding-right:18px;border-left:3px solid transparent}
+.ln .no{color:#5f6f9c;text-align:right;padding-right:6px;user-select:none}
+.ln .pn{display:flex;justify-content:center}
+.ln code{font:inherit;white-space:pre}
+.ln.hl{background:rgba(255,209,102,.1);border-left-color:var(--gold)}
+.ln.hl .no{color:var(--gold)}
+.pin{width:20px;height:20px;margin-top:1px;border-radius:50%;border:0;background:#9cc1ff;color:var(--night);font:700 11px/20px var(--sans);cursor:pointer;padding:0}
+.pin.on{background:var(--gold)}
+.ln .kw{color:#ffb86b}
+.ln .fn{color:#82aaff}
+.ln .st{color:#7ee0c6}
+.ln .cm{color:#8ea0cc;font-style:italic}
+.ln .nu{color:#f78c6c}
+.ln .co{color:#ff9cac}
+.ln .bi{color:#c792ea}
+.ln .dc{color:#ffd166}
+.notes{display:grid;gap:8px}
+.nt{display:grid;grid-template-columns:26px minmax(0,1fr);gap:4px 10px;text-align:left;border:1px solid var(--line);background:var(--pan);border-radius:12px;padding:10px 12px;cursor:pointer;font-size:14px;line-height:1.4}
+.nt i{grid-row:span 2;width:24px;height:24px;border-radius:50%;background:#9cc1ff;color:var(--night);font:700 12px/24px var(--sans);text-align:center;font-style:normal}
+.nt b{color:#fff;font-size:14.5px}
+.nt span{color:#c9d3ef}
+.nt small{grid-column:2;color:var(--mut);font:500 12px var(--mono)}
+.nt.on{border-color:var(--gold);background:rgba(255,209,102,.08)}
+.nt.on i{background:var(--gold)}
+.howto{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.howto div{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:14.5px;color:#dfe7ff}
+.howto b{display:block;color:#fff;margin-bottom:2px}
+kbd{font:500 12.5px var(--mono);background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-bottom-width:2px;border-radius:5px;padding:1px 5px;white-space:nowrap}
+.run{margin-top:18px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.run div{background:#0c1633;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13.5px;color:var(--mut)}
+.run code{display:block;color:#7ee0c6;font:500 13px var(--mono);overflow-wrap:anywhere;margin-bottom:2px}
+.capbar{display:none;margin-top:10px;font-size:13.5px;color:var(--mut)}
+body.captura .top,body.captura .map,body.captura .lh,body.captura .lf,body.captura .howto,body.captura .run,body.captura .tabsv,body.captura .codetop,body.captura footer{display:none}
+body.captura .lab9{grid-template-columns:minmax(0,1fr) 320px;max-width:1240px;margin:0 auto}
+body.captura.limpia .lab9{grid-template-columns:minmax(0,1fr);max-width:900px}
+body.captura.limpia .notes,body.captura.limpia .ln .pn{display:none}
+body.captura.limpia .ln{grid-template-columns:3.4em max-content}
+body.captura .capbar{display:block}
+body.captura #codigo{padding-top:max(3vw,20px)}
+.salir{position:fixed;right:16px;top:16px;z-index:20;display:none;transition:opacity .4s}
+body.captura .salir{display:inline-flex;align-items:center}
+.salir.quieto{opacity:0}
+.refs p{padding-left:2.2em;text-indent:-2.2em;font-size:15px;color:#dfe7ff}
+.toast{position:fixed;left:50%;bottom:22px;z-index:30;opacity:0;visibility:hidden;transform:translate(-50%,30px);background:var(--gold);color:#3a2a00;font-weight:700;padding:12px 18px;border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.45);transition:transform .4s cubic-bezier(.2,.8,.2,1);max-width:calc(100vw - 32px)}
+.toast.on{opacity:1;visibility:visible;transform:translate(-50%,0)}
+.toast{transition:transform .4s cubic-bezier(.2,.8,.2,1),opacity .3s,visibility .3s}
+footer{padding:22px max(4vw,16px);border-top:1px solid var(--line);color:var(--mut);font-size:14px}
+@media(max-width:1100px){.lab9{grid-template-columns:minmax(0,1fr) 280px}.tabsv{position:static;grid-column:1/-1;flex-direction:row;overflow-x:auto;scrollbar-width:thin;padding-bottom:4px}.tabsv h4{display:none}.tab{flex:none}.sim{grid-template-columns:1fr}.side{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.under{grid-template-columns:1fr}}
+@media(max-width:900px){.head{grid-template-columns:1fr}.who,.prog{justify-content:flex-start}.lh{grid-template-columns:1fr}.deck,.deck4{grid-template-columns:repeat(2,minmax(0,1fr))}.duo,.rec,.two,.two.ancho,.reco{grid-template-columns:1fr}.deck3{grid-template-columns:1fr}.howto,.run{grid-template-columns:1fr 1fr}.lab9,body.captura .lab9{grid-template-columns:1fr}}
+@media(max-width:600px){.stage{min-height:0;display:flex;flex-direction:column}.hud,.ctl{position:static;padding:12px}.desk{order:1;position:relative;inset:auto;height:330px;margin:0 10px}.ctl{order:2}.side{grid-template-columns:1fr}.drawers{grid-template-columns:repeat(2,minmax(0,1fr))}.route{gap:2px}.stn{font-size:12.5px;padding:4px 0 8px}.stn svg{height:58px}.fun{grid-template-columns:1fr}.fun div+div::before{content:"↓";left:50%;top:-10px}.howto,.run{grid-template-columns:1fr}.fig{min-height:320px}.flip .big{font-size:19px}.flip .b{font-size:13.5px}.nrow{grid-template-columns:6.2em minmax(0,1fr) 4.6em;font-size:13.5px}.stat .v{font-size:20px}}
+@media(max-width:420px){.stats{grid-template-columns:1fr}.flip .f,.flip .b{min-height:0;padding:12px}.flip .turn{font-size:12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="top band">
+ <div class="wrap head">
+  <div>
+   <h1>Deduplicar clientes sin comparar todo contra todo</h1>
+   <p>Una propuesta de optimización en 10 niveles: comparar por cajones en lugar de todos contra todos. Mismo resultado, unas 18.000 veces menos comparaciones.</p>
+  </div>
+  <div>
+   <div class="who"><span class="chip y">Alex Gómez</span><span class="chip">ACT12 · Momento 8</span><span class="chip">Algoritmos y lógica matemática</span><span class="chip">Asistido por IA</span></div>
+   <div class="prog" aria-live="polite"><div class="stars" id="stars"></div><b id="progTxt">0 de 9 estrellas</b></div>
+  </div>
+ </div>
+</header>
+
+<nav class="map" aria-label="Niveles"><div class="track" id="track"></div></nav>
+
+<main>
+<section class="lvl band" id="mision" hidden>
+ <div class="wrap">
+  <div class="lh"><div><h2>La misión: deduplicar 120.000 clientes dentro de la noche</h2><p class="sub">El plan técnico en ocho cartas. Toca cada una para voltearla.</p></div><div class="obj"></div></div>
+  <div class="deck" id="deckM"></div>
+  <p class="small" style="margin-top:14px">Cada carta es un apartado del informe <span class="mono">ACT12_PropuestaOptimizacion_AlexGomez.docx</span>. Las cifras salen del código del proyecto con datos sintéticos de semilla fija, no de una empresa real.</p>
+ </div>
+</section>
+
+<section class="lvl band" id="problema" hidden>
+ <div class="wrap">
+  <div class="lh"><div><h2>Hoy no cabe en la noche: 48 horas para 120.000 clientes</h2><p class="sub">Comparar todos contra todos exige n(n−1)/2 pares: con 120.000 clientes son 7.200 millones.</p></div><div class="obj"></div></div>
+  <div class="duo">
+   <div class="gate" id="gate">
+    <div class="quiz">
+     <h3>Antes de mirar: con 120.000 clientes, ¿cuánto tarda hoy el lote?</h3>
+     <div class="opts" id="opts"><button data-r="0">≈ 4 horas</button><button data-r="0">≈ 12 horas</button><button data-r="1">≈ 2 días</button></div>
+     <p class="fb" id="fb" aria-live="polite"></p>
+     <button class="btn" id="verGraf" hidden>Ver la gráfica</button>
+    </div>
+   </div>
+   <div class="box" style="padding:10px"><div class="fig" role="img" aria-label="Tiempo por lote según el número de registros, escala logarítmica"><svg id="svgT"></svg></div></div>
+   <div>
+    <div class="slider"><label for="N">Tamaño de la base</label><input type="range" id="N" min="3" max="6" step="any" value="5.0791812"><output id="NOut" for="N">120.000 registros</output></div>
+    <div class="stats" id="readN"></div>
+    <details><summary>¿Cómo se midió?</summary>Puntos: mediciones. Punteado: extrapolación del costo por par medido con 250 a 1.500 registros (23,9 µs con similitud en cada par; 0,30 µs con cortocircuito). La línea azul une mediciones reales de 250 registros a un millón.</details>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="lvl band" id="truco" hidden>
+ <div class="wrap">
+  <div class="lh"><div><h2>El truco: comparar solo dentro del mismo cajón</h2><p class="sub">La llave de cada cajón es el dato exacto que pide la regla. Si dos fichas pueden unirse, ya comparten cajón.</p></div><div class="obj"></div></div>
+  <div class="box">
+   <div class="route" id="route"><span class="token" id="token" aria-hidden="true"></span></div>
+   <div class="paper stfi" id="stfi" aria-live="polite"></div>
+  </div>
+  <div class="sec"><h3>Las cuatro reglas</h3><div class="deck4" id="deckR"></div></div>
+ </div>
+</section>
+
+<section class="lvl band" id="arena" hidden>
+ <div class="wrap">
+  <div class="lh"><div><h2>Juega: la maraña contra los cajones</h2><p class="sub">48 clientes sintéticos sobre el escritorio. Cada línea es una comparación.</p></div><div class="obj"></div></div>
+  <div class="sim">
+   <div class="stage" id="stage">
+    <div class="hud" aria-live="polite"><span>Pares comparados <b id="hPares">0</b></span><span>Similitudes <b id="hSims">0</b></span><span>Grupos <b id="hGrupos">0</b></span></div>
+    <div class="desk" id="desk"><canvas id="cv"></canvas></div>
+    <div class="ctl">
+     <div class="seg" role="group" aria-label="Método"><button id="mA" aria-pressed="true">Todos los pares</button><button id="mB" aria-pressed="false">Por bloques</button></div>
+     <button class="btn" id="play">Reproducir</button>
+     <button class="btn g" id="fin">Ver resultado</button>
+     <label class="rng" for="n">Clientes <input type="range" id="n" min="8" max="48" step="1" value="48"><output id="nOut">48</output></label>
+    </div>
+   </div>
+   <div class="side">
+    <div class="box">
+     <h3>Comparaciones</h3>
+     <div class="vs">
+      <div><div class="lab"><span>Todos los pares</span><b id="vA">0</b></div><div class="bar"><i id="bA" style="background:var(--cost)"></i></div></div>
+      <div><div class="lab"><span>Por bloques</span><b id="vB">0</b></div><div class="bar"><i id="bB" style="background:#9cc1ff"></i></div></div>
+     </div>
+     <div class="verdict" id="verdict"></div>
+    </div>
+    <div class="box">
+     <h3>Cómo leer el escritorio</h3>
+     <div class="legend">
+      <i style="background:var(--cost)"></i><span>par comparado sin razón previa</span>
+      <i style="background:var(--r1)"></i><span>R1 mismo documento</span>
+      <i style="background:var(--r2)"></i><span>R2 mismo correo</span>
+      <i style="background:var(--r3)"></i><span>R3 teléfono + nombre ≥ 0,80</span>
+      <i style="background:var(--r4)"></i><span>R4 nacimiento + nombre ≥ 0,88</span>
+      <i style="background:#fff;opacity:.5"></i><span>punteado: vetado o ya unido</span>
+     </div>
+     <p class="small" style="margin:10px 0 0">Los puntos de cada ficha son sus claves válidas. Toca una ficha o un grupo.</p>
+    </div>
+   </div>
+  </div>
+  <div class="under">
+   <div class="box"><h3>Cajones del índice</h3><div class="drawers" id="drawers"></div></div>
+   <div class="box">
+    <h3>Grupos y su explicación</h3>
+    <div class="groups" id="groups"></div>
+    <div class="seg lens" role="tablist" aria-label="Nivel de explicación"><button role="tab" id="tU" aria-selected="true">Persona usuaria</button><button role="tab" id="tT" aria-selected="false">Equipo técnico</button><button role="tab" id="tA" aria-selected="false">Auditoría</button></div>
+    <div class="exp" id="exp"></div>
+   </div>
+  </div>
+  <p class="small" style="margin-top:12px">Muestra sintética: <span class="mono">generar_clientes(48, tasa_duplicados=0.4, tasa_hogar=0.1, semilla=14)</span>. El navegador aplica las mismas reglas que el código en Python.</p>
+ </div>
+</section>
+
+<section class="lvl band" id="record" hidden>
+ <div class="wrap">
+  <div class="lh"><div><h2>Récord: el mismo resultado con 18.000 veces menos trabajo</h2><p class="sub">Medido con 120.000 clientes sintéticos. El proceso actual se midió hasta 1.500 registros y se extrapoló.</p></div><div class="obj"></div></div>
+  <div class="rec">
+   <div class="box">
+    <div class="fig dotsfig" role="img" aria-label="Un punto azul frente a 17.962 puntos rojos"><canvas id="cvDots"></canvas></div>
+    <div class="cap"><span><i style="background:#6f9bff;box-shadow:0 0 0 2px #0a1430,0 0 0 4px #fff"></i>1 comparación por bloques, en el anillo</span><span><i style="background:var(--cost)"></i><b id="dotsN"></b>&nbsp;del proceso actual, una por punto</span></div>
+   </div>
+   <div class="box score">
+    <h3>Marcador con 120.000 clientes</h3>
+    <div class="factor"><b id="factor"></b><span class="mut">veces menos pares</span></div>
+    <div id="bf"></div>
+    <p class="small" style="margin-top:12px">Barras en escala logarítmica: cada décima parte de la barra es 10 veces más. Memoria pico del índice: <b id="mem" style="color:#fff"></b>.</p>
+   </div>
+  </div>
+  <div class="sec"><h3>Potenciadores</h3><div class="deck3" id="deckP"></div></div>
+ </div>
+</section>
+
+<section class="lvl band" id="escala" hidden>
+ <div class="wrap">
+  <div class="lh"><div><h2>Crece con el tamaño de los cajones, no con el número de pares</h2><p class="sub">Tres preguntas: ¿y si la base crece?, ¿y cada día?, ¿y en varias máquinas?</p></div><div class="obj"></div></div>
+  <div class="seg tabs2" role="tablist" aria-label="Escalabilidad"><button role="tab" data-p="vol" aria-selected="true">Volumen</button><button role="tab" data-p="fre" aria-selected="false">Frecuencia</button><button role="tab" data-p="dis" aria-selected="false">Distribución</button></div>
+  <div class="pane two" id="p-vol">
+   <div><div class="rows" id="rowsV"></div><p class="small" style="margin-top:10px">Toca un tamaño. Barras de segundos por lote en escala logarítmica.</p></div>
+   <div><div class="paper" id="fichaV" aria-live="polite"></div><p style="margin-top:14px;color:#dfe7ff">Documento, correo y teléfono casi no se repiten; la fecha tiene unas 20.800 claves posibles, así que su cajón crece con la base.</p></div>
+  </div>
+  <div class="pane two" id="p-fre" hidden>
+   <div class="box"><div class="rows" id="rowsF"></div><p class="small" id="notaF" style="margin:10px 0 0"></p></div>
+   <div><p class="nbig" id="bigF"></p><p style="color:#dfe7ff">El índice vive en memoria y acepta registros nuevos: el lote diario cuesta según sus cajones, no según la base.</p></div>
+  </div>
+  <div class="pane two" id="p-dis" hidden>
+   <div class="box"><div class="rows" id="rowsD"></div></div>
+   <div><p style="color:#dfe7ff">Cada cajón se resuelve por separado: las claves se pueden repartir por hash entre procesos y unir al final.</p><p style="color:#dfe7ff">El riesgo es un cajón gigante. La validación elimina el peor caso conocido: el teléfono comodín.</p><p class="small" id="notaMillon"></p></div>
+  </div>
+ </div>
+</section>
+
+<section class="lvl band" id="porque" hidden>
+ <div class="wrap">
+  <div class="lh"><div><h2>Cada unión trae su razón, escrita para tres lectores</h2><p class="sub">Ejemplo real de la corrida con 120.000 clientes: tres registros unidos por dos reglas.</p></div><div class="obj"></div></div>
+  <div class="two ancho">
+   <div class="box netbox">
+    <div class="seg" role="tablist" aria-label="Lector" id="lentes"><button role="tab" data-l="U" aria-selected="true">Persona usuaria</button><button role="tab" data-l="T" aria-selected="false">Equipo técnico</button><button role="tab" data-l="A" aria-selected="false">Auditoría</button></div>
+    <div class="net" id="net"></div>
+    <div class="lensp" id="lensp" aria-live="polite"></div>
+   </div>
+   <div>
+    <h3>Cola de revisión humana</h3>
+    <p style="color:#dfe7ff">Los grupos se forman por transitividad: un registro sin documento puede unir dos documentos distintos. Esos grupos no se publican solos: los revisa una persona.</p>
+    <div class="fun" id="fun"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="lvl band" id="jefe" hidden>
+ <div class="wrap">
+  <div class="lh"><div><h2>Jefe final: cuatro riesgos que siguen abiertos</h2><p class="sub">Voltea cada riesgo para ver su defensa. Abajo, la jugada recomendada.</p></div><div class="obj"></div></div>
+  <div class="deck4" id="deckK"></div>
+  <div class="reco">
+   <div>
+    <h3>Jugada recomendada</h3>
+    <ol class="steps"><li>Correr el índice en paralelo con el proceso actual durante dos semanas.</li><li>Comparar ambos resultados con los datos reales.</li><li>Ajustar los umbrales con una muestra etiquetada a mano.</li><li>Reemplazar el proceso actual.</li></ol>
+    <div class="trio"><span><b>Beneficio:</b> el lote vuelve a la ventana nocturna con amplio margen y cada unión queda explicada.</span><span><b>Condición:</b> enmascarar y proteger la bitácora.</span><span><b>Riesgo pendiente:</b> duplicados sin ninguna clave en común.</span></div>
+   </div>
+   <div class="stats" id="readC" style="align-content:start"></div>
+  </div>
+ </div>
+</section>
+
+<section class="lvl band" id="codigo" hidden>
+ <div class="wrap">
+  <div class="lh"><div><h2>Taller de código: el algoritmo real, archivo por archivo</h2><p class="sub">15 fragmentos del proyecto con sus números de línea reales. Toca un número para ver qué hace esa parte.</p></div><div class="obj"></div></div>
+  <div class="howto">
+   <div><b>Elige un fragmento</b>Va del pseudocódigo a las pruebas, en el orden en que corre el algoritmo.</div>
+   <div><b>Activa el modo captura</b>«Captura con notas» deja el código y su explicación; «Captura limpia», solo el código. <kbd>Esc</kbd> sale.</div>
+   <div><b>Toma el pantallazo</b>Windows: <kbd>Win</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd>. macOS: <kbd>Cmd</kbd> + <kbd>Shift</kbd> + <kbd>4</kbd>. Cada ventana muestra archivo y líneas.</div>
+  </div>
+  <div class="lab9">
+   <div class="tabsv" id="tabsv" role="tablist" aria-label="Fragmentos de código"></div>
+   <div>
+    <div class="codetop"><p id="resumen"></p><div class="acts"><button class="btn g" id="cap1">Captura con notas</button><button class="btn g" id="cap2">Captura limpia</button><button class="btn" id="copy">Copiar</button></div></div>
+    <div class="win"><div class="wbar"><span class="dots3"><i></i><i></i><i></i></span><span class="fn" id="wfile"></span><span class="lr" id="wlines"></span></div><div class="cbody" id="cbody"></div></div>
+    <p class="capbar">Alex Gómez · ACT12 · Deduplicación de clientes por índices de bloqueo · <span id="capfile"></span></p>
+   </div>
+   <div class="notes" id="notes"></div>
+  </div>
+  <div class="run">
+   <div><code>pip install -e .</code>instala el paquete del proyecto</div>
+   <div><code>pytest</code>15 pruebas de deduplicación, todas pasan</div>
+   <div><code>python -m proyecto.medicion</code>regenera las mediciones y la figura</div>
+   <div><code>python -m proyecto.medicion <span style="white-space:nowrap">--millon</span></code>punto de un millón (≈ 2 min, 1,5 GB)</div>
+  </div>
+ </div>
+</section>
+
+<section class="lvl band refs" id="creditos" hidden>
+ <div class="wrap">
+  <div class="lh"><div><h2>Créditos y referencias</h2><p class="sub" id="final"></p></div><div><button class="btn g" id="reset">Reiniciar estrellas</button></div></div>
+  <p>Anthropic. (2026). <i>Claude</i> [Modelo de lenguaje de gran tamaño]. https://claude.ai</p>
+  <p>Arévalo Sánchez, L. (2026). <i>Optimización algorítmica para datos e inteligencia artificial</i> [Texto guía 8, curso Algoritmos y lógica matemática].</p>
+  <p>Christen, P. (2012). <i>Data matching: Concepts and techniques for record linkage, entity resolution, and duplicate detection</i>. Springer.</p>
+  <p>Congreso de la República de Colombia. (2012). <i>Ley Estatutaria 1581 de 2012, por la cual se dictan disposiciones generales para la protección de datos personales</i>.</p>
+  <p>Cormen, T. H., Leiserson, C. E., Rivest, R. L., &amp; Stein, C. (2022). <i>Introduction to algorithms</i> (4th ed.). MIT Press.</p>
+  <p>Kleppmann, M. (2017). <i>Designing data-intensive applications: The big ideas behind reliable, scalable, and maintainable systems</i>. O'Reilly Media.</p>
+  <p>Rudin, C. (2019). Stop explaining black box machine learning models for high stakes decisions and use interpretable models instead. <i>Nature Machine Intelligence, 1</i>(5), 206–215. https://doi.org/10.1038/s42256-019-0048-x</p>
+ </div>
+</section>
+</main>
+
+<nav class="band" aria-label="Avance" style="padding-block:0 28px"><div class="wrap lf" style="margin-top:0"><button class="btn g" id="prev">← Anterior</button><button class="btn" id="next">Siguiente →</button></div></nav>
+<footer><div class="wrap">Alex Gómez · ACT12 Propuesta individual de optimización algorítmica para IA y datos · Algoritmos y lógica matemática · Diciembre de 2026 · Elaborado con asistencia de IA (Claude, Anthropic).</div></footer>
+<button class="btn g salir" id="salir">Salir de captura · Esc</button>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const MUESTRA = [{"id": "C000001", "nombre": "Andrea Bolaños Torres", "documento": "796988160", "correo": "andrea.bolanost84488@yahoo.com", "telefono": "3445042890", "nacimiento": "1967-09-15", "fuente": "tienda", "entidad": "E3"}, {"id": "C000002", "nombre": "Bolaños Torres Mateo", "documento": "109.405.772", "correo": "", "telefono": "3445042890", "nacimiento": "1999-12-31", "fuente": "web", "entidad": "E4"}, {"id": "C000003", "nombre": "Gabriela Mónica Paz Guerrero", "documento": "951285683", "correo": "gabriela.pazg3348@outlook.com", "telefono": "3574694108", "nacimiento": "1956-04-01", "fuente": "web", "entidad": "E6"}, {"id": "C000004", "nombre": "Sofía Chamorro Bolaños", "documento": "432017577", "correo": "sofia.chamorrob94444@gmail.com", "telefono": "3389034524", "nacimiento": "1969-08-29", "fuente": "web", "entidad": "E19"}, {"id": "C000005", "nombre": "Bolaños Torres Sara", "documento": "80069622", "correo": "", "telefono": "+57 344 504 2890", "nacimiento": "2001-01-31", "fuente": "tienda", "entidad": "E2"}, {"id": "C000006", "nombre": "Mateo Bolaños Torres", "documento": "109405772", "correo": "mateo.bolanost78048@yahoo.com", "telefono": "3445042890", "nacimiento": "1999-12-31", "fuente": "web", "entidad": "E4"}, {"id": "C000007", "nombre": "Sofía María Cárdenas Benavides", "documento": "579724270", "correo": "sofia.cardenasb74369@yahoo.com", "telefono": "3211918964", "nacimiento": "1992-06-28", "fuente": "tienda", "entidad": "E12"}, {"id": "C000008", "nombre": "Sara Ana Bolaños Torres", "documento": "800169622", "correo": "sara.bolanost45547@yahoo.com", "telefono": "3445042890", "nacimiento": "2001-01-31", "fuente": "marketplace", "entidad": "E2"}, {"id": "C000009", "nombre": "Alejandro Camila Mejía Martínez", "documento": "", "correo": "alejandro.mejiam69713@gmail.com", "telefono": "", "nacimiento": "1995-10-13", "fuente": "tienda", "entidad": "E15"}, {"id": "C000010", "nombre": "Carooina Laura Moreno Ruiz", "documento": "700.276.702", "correo": "carolina.morenor28346@yahoo.com", "telefono": "+57 379 055 9939", "nacimiento": "1959-07-17", "fuente": "tienda", "entidad": "E16"}, {"id": "C000011", "nombre": "MIGUEL PEREZ INSUASTY", "documento": "364.931.287", "correo": "", "telefono": "3470353752", "nacimiento": "1974-07-05", "fuente": "marketplace", "entidad": "E9"}, {"id": "C000012", "nombre": "Andrea Paz Ruiz", "documento": "881578539", "correo": "andrea.pazr16281@gmail.com", "telefono": "3459358069", "nacimiento": "1994-04-16", "fuente": "tienda", "entidad": "E11"}, {"id": "C000013", "nombre": "Andrés Boloños Álvarez", "documento": "1.230.423.338", "correo": "", "telefono": "+57 341 027 2431", "nacimiento": "1952-06-20", "fuente": "web", "entidad": "E18"}, {"id": "C000014", "nombre": "Paz Guerrero Gabriela", "documento": "", "correo": "GABRIELA.PAZG3348@OUTLOOK.COM", "telefono": "", "nacimiento": "", "fuente": "marketplace", "entidad": "E6"}, {"id": "C000015", "nombre": "Anrdea Bolaños Torres", "documento": "", "correo": "", "telefono": "", "nacimiento": "1967-09-15", "fuente": "tienda", "entidad": "E3"}, {"id": "C000016", "nombre": "Felipe Mateo Muñoz Viveros", "documento": "730087351", "correo": "felipe.munozv83221@yahoo.com", "telefono": "3108238157", "nacimiento": "1981-08-15", "fuente": "web", "entidad": "E8"}, {"id": "C000017", "nombre": "Felipe Mateo Muñoz Vvieros", "documento": "", "correo": "", "telefono": "+57 310 823 8157", "nacimiento": "1981-08-15", "fuente": "marketplace", "entidad": "E8"}, {"id": "C000018", "nombre": "Ortega Ortiz Valentina", "documento": "857.758.527", "correo": "valentina.ortegao34458@hotmail.com", "telefono": "3274795418", "nacimiento": "1991-10-22", "fuente": "web", "entidad": "E17"}, {"id": "C000019", "nombre": "Carolina aaura Moreno Ruiz", "documento": "", "correo": "carolina.morenor28346@outlook.com", "telefono": "+57 379 055 9939", "nacimiento": "1959-07-17", "fuente": "web", "entidad": "E16"}, {"id": "C000020", "nombre": "Gabriela Mónica Paz Guerrero", "documento": "", "correo": "gabriela.pazg3348@outlook.com", "telefono": "", "nacimiento": "1956-04-01", "fuente": "tienda", "entidad": "E6"}, {"id": "C000021", "nombre": "Narváez Muñoz Tomás", "documento": "634.952.099", "correo": "tomas.narvaezm35536@gmail.com", "telefono": "3636371293", "nacimiento": "1972-12-12", "fuente": "marketplace", "entidad": "E0"}, {"id": "C000022", "nombre": "MATEO BOLANOS TORRES", "documento": "109.405.772", "correo": "sincorreo@gmail.com", "telefono": "3000000000", "nacimiento": "1999-12-31", "fuente": "tienda", "entidad": "E4"}, {"id": "C000023", "nombre": "Tomás Narváez Moñoz", "documento": "", "correo": "", "telefono": "+57 363 637 1293", "nacimiento": "", "fuente": "web", "entidad": "E0"}, {"id": "C000024", "nombre": "Mónica Ana Jiménez Hernández", "documento": "615340605", "correo": "monica.jimenezh35579@gmail.com", "telefono": "3577031132", "nacimiento": "1972-04-07", "fuente": "web", "entidad": "E5"}, {"id": "C000025", "nombre": "Daniel Hernández Viveros", "documento": "1214836239", "correo": "daniel.hernandezv1596@yahoo.com", "telefono": "3103644664", "nacimiento": "1969-12-21", "fuente": "web", "entidad": "E13"}, {"id": "C000026", "nombre": "Valentina Sara Ortega Ortiz", "documento": "857758527", "correo": "valentina.ortegao34458@hotmail.com", "telefono": "3274795418", "nacimiento": "1991-10-22", "fuente": "web", "entidad": "E17"}, {"id": "C000027", "nombre": "Miguel Pérez Insuasty", "documento": "364931287", "correo": "miguel.perezi44404@yahoo.com", "telefono": "3470353752", "nacimiento": "1974-07-05", "fuente": "web", "entidad": "E9"}, {"id": "C000028", "nombre": "Muñoz Viveros Felipe", "documento": "", "correo": "", "telefono": "3108238157", "nacimiento": "", "fuente": "tienda", "entidad": "E8"}, {"id": "C000029", "nombre": "SOFIA MARIA CARDENAS BENAVIDES", "documento": "", "correo": "SOFIA.CARDENASB74369@hotmail.com", "telefono": "3211918964", "nacimiento": "", "fuente": "marketplace", "entidad": "E12"}, {"id": "C000030", "nombre": "VALENTINA GABRIELA MEJIA ROMERO", "documento": "677.054.913", "correo": "valentina.mejiar65260@gmail.com", "telefono": "3161829515", "nacimiento": "1997-12-04", "fuente": "tienda", "entidad": "E7"}, {"id": "C000031", "nombre": "Andrés Bolaños Álvarez", "documento": "1230423338", "correo": "andres.bolanosa16456@yahoo.com", "telefono": "3410272431", "nacimiento": "1952-06-20", "fuente": "web", "entidad": "E18"}, {"id": "C000032", "nombre": "SOIA CHAMORRO BOLANOS", "documento": "", "correo": "sofia.chamorrob94444@gmail.com", "telefono": "+57 338 903 4524", "nacimiento": "1969-08-29", "fuente": "web", "entidad": "E19"}, {"id": "C000033", "nombre": "TOMAS NARAEZ MUNOZ", "documento": "", "correo": "", "telefono": "3636371293", "nacimiento": "1972-12-12", "fuente": "tienda", "entidad": "E0"}, {"id": "C000034", "nombre": "Sara Bolaños Torres", "documento": "987463474", "correo": "sara.bolanost70104@outlook.com", "telefono": "3445042890", "nacimiento": "1984-09-10", "fuente": "tienda", "entidad": "E1"}, {"id": "C000035", "nombre": "Carolina Laura Moreno Ruiz", "documento": "700.276.702", "correo": "CAROLINA.MORENOR28346@YAHOO.COM", "telefono": "+57 379 055 9939", "nacimiento": "", "fuente": "marketplace", "entidad": "E16"}, {"id": "C000036", "nombre": "Alejandro Camila Mejía Martínez", "documento": "540192814", "correo": "alejandro.mejiam69713@gmail.com", "telefono": "3593571347", "nacimiento": "1995-10-13", "fuente": "web", "entidad": "E15"}, {"id": "C000037", "nombre": "SARA ANA BOLANOS TORRES", "documento": "", "correo": "", "telefono": "", "nacimiento": "2001-01-31", "fuente": "tienda", "entidad": "E2"}, {"id": "C000038", "nombre": "Andrea López Rojas", "documento": "", "correo": "andrea.lopezr18807@outlook.com", "telefono": "+57 312 167 0223", "nacimiento": "", "fuente": "marketplace", "entidad": "E10"}, {"id": "C000039", "nombre": "ALEJANDRO CAMILA MEJIA MARTINEZ", "documento": "540.192.814", "correo": "alejandro.mejiam69713@gmail.com", "telefono": "+57 359 357 1347", "nacimiento": "1995-10-13", "fuente": "tienda", "entidad": "E15"}, {"id": "C000040", "nombre": "Hernández Viveros Daniel", "documento": "", "correo": "", "telefono": "3103644664", "nacimiento": "1969-12-21", "fuente": "tienda", "entidad": "E13"}, {"id": "C000041", "nombre": "Valentina Gabriela Mejía Romero", "documento": "677054913", "correo": "valentina.mejiar65260@gmail.com", "telefono": "3161829515", "nacimiento": "1997-12-04", "fuente": "tienda", "entidad": "E7"}, {"id": "C000042", "nombre": "Tomás Narváez Muñoz", "documento": "634952099", "correo": "tomas.narvaezm35536@gmail.com", "telefono": "3636371293", "nacimiento": "1972-12-12", "fuente": "web", "entidad": "E0"}, {"id": "C000043", "nombre": "Paz Ruiz Andrea", "documento": "881.578.539", "correo": "", "telefono": "+57 345 935 8069", "nacimiento": "1994-04-16", "fuente": "marketplace", "entidad": "E11"}, {"id": "C000044", "nombre": "Juliana Valentina Delgado Vargas", "documento": "1109864884", "correo": "juliana.delgadov63724@hotmail.com", "telefono": "3742406317", "nacimiento": "1969-05-14", "fuente": "tienda", "entidad": "E14"}, {"id": "C000045", "nombre": "Miguel Pérez Insuasty", "documento": "364.931.287", "correo": "MIGUEL.PEREZI44404@YAHOO.COM", "telefono": "3470353752", "nacimiento": "1974-07-05", "fuente": "marketplace", "entidad": "E9"}, {"id": "C000046", "nombre": "Andrea López Rojas", "documento": "853198259", "correo": "andrea.lopezr18807@outlook.com", "telefono": "3121670223", "nacimiento": "1969-03-03", "fuente": "web", "entidad": "E10"}, {"id": "C000047", "nombre": "Carolina Laura Moreno Ruiz", "documento": "700276702", "correo": "carolina.morenor28346@yahoo.com", "telefono": "3790559939", "nacimiento": "1959-07-17", "fuente": "web", "entidad": "E16"}, {"id": "C000048", "nombre": "ANDRE BOLANOS TORRES", "documento": "", "correo": "", "telefono": "", "nacimiento": "", "fuente": "web", "entidad": "E3"}];
+const MED = {"version_reglas": "2026.12-v1", "linea_base": [{"n": 250, "base_s": 0.7593307769999456, "base_pares": 31125, "base_similitudes": 31125, "corto_s": 0.011233274999995047, "corto_pares": 31125, "corto_similitudes": 24, "bloques_s": 0.0029642849999618193, "bloques_pares": 190, "bloques_similitudes": 16, "misma_particion": true}, {"n": 500, "base_s": 2.8344570340000246, "base_pares": 124750, "base_similitudes": 124750, "corto_s": 0.041029549999962, "corto_pares": 124750, "corto_similitudes": 53, "bloques_s": 0.005810837000012725, "bloques_pares": 380, "bloques_similitudes": 29, "misma_particion": true}, {"n": 1000, "base_s": 11.998677618000102, "base_pares": 499500, "base_similitudes": 499500, "corto_s": 0.15543594300004315, "corto_pares": 499500, "corto_similitudes": 99, "bloques_s": 0.011572223999905873, "bloques_pares": 711, "bloques_similitudes": 60, "misma_particion": true}, {"n": 1500, "base_s": 26.845687449000025, "base_pares": 1124250, "base_similitudes": 1124250, "corto_s": 0.3373725740000282, "corto_pares": 1124250, "corto_similitudes": 143, "bloques_s": 0.017290902000013375, "bloques_pares": 1050, "bloques_similitudes": 81, "misma_particion": true}], "escala": [{"n": 5000, "segundos": 0.061568775000068854, "pares_todos": 12497500, "pares_evaluados": 3983, "similitudes": 292, "grupos": 4034, "duplicados_unidos": 966, "precision": 0.9986206896551724, "exhaustividad": 0.9378238341968912}, {"n": 15000, "segundos": 0.2605537639999511, "pares_todos": 112492500, "pares_evaluados": 15135, "similitudes": 1263, "grupos": 12177, "duplicados_unidos": 2823, "precision": 0.9952141660684374, "exhaustividad": 0.9388261851015801}, {"n": 30000, "segundos": 0.5858523280001009, "pares_todos": 449985000, "pares_evaluados": 39949, "similitudes": 3755, "grupos": 24350, "duplicados_unidos": 5650, "precision": 0.9966499162479062, "exhaustividad": 0.9417750141322782}, {"n": 60000, "segundos": 1.381352316999937, "pares_todos": 1799970000, "pares_evaluados": 121492, "similitudes": 12648, "grupos": 48471, "duplicados_unidos": 11529, "precision": 0.9979594216417911, "exhaustividad": 0.9484678893999002}, {"n": 120000, "segundos": 3.6889313570000013, "pares_todos": 7199940000, "pares_evaluados": 400832, "similitudes": 43855, "grupos": 97018, "duplicados_unidos": 22982, "precision": 0.9981231121147248, "exhaustividad": 0.9482878716112675}, {"n": 240000, "segundos": 11.771715995000022, "pares_todos": 28799880000, "pares_evaluados": 1442351, "similitudes": 168438, "grupos": 193848, "duplicados_unidos": 46152, "precision": 0.9974610030497147, "exhaustividad": 0.9486122675548154}], "extrapolacion": {"n": 120000, "pares": 7199940000, "us_por_par_base": 23.878752456304227, "us_por_par_corto": 0.3000867903046726, "horas_base": 47.75710693340085, "horas_corto": 0.6001685791628402}, "incremental": {"base": 118500, "nuevos": 1500, "incremental_s": 0.06775303900008112, "reproceso_s": 3.817566503999956, "misma_particion": true, "us_por_registro_nuevo": 45.168692666720744}, "memoria": {"n": 120000, "pico_mb": 85.49540424346924, "bytes_por_registro": 747.0702416666667}, "bloques": [{"regla": "R1", "bloques": 97235, "registros": 110913.0, "bloque_max": 4, "pares_candidatos": 17546.0}, {"regla": "R2", "bloques": 98008, "registros": 110454.0, "bloque_max": 4, "pares_candidatos": 15665.0}, {"regla": "R3", "bloques": 91251, "registros": 112822.0, "bloque_max": 7, "pares_candidatos": 29868.0}, {"regla": "R4", "bloques": 20578, "registros": 115157.0, "bloque_max": 21, "pares_candidatos": 344840.0}], "uniones_por_regla": {"R1": 13678, "R2": 5088, "R3": 3255, "R4": 961}, "uniones_falsas_por_regla": {"R1": 2, "R2": 3, "R3": 16, "R4": 2}, "comodin": {"telefono": "3000000000", "registros": 1227, "pares_evitados": 752151}, "revision": {"grupos": 767, "registros": 2349, "mezclas_reales": 18, "total_grupos": 97018}, "ejemplo": {"grupo": ["C000006", "C037587", "C051690"], "tecnica": ["C000006 ↔ C037587: R1 mismo documento · clave=•••••4755", "C000006 ↔ C051690: R3 mismo teléfono, nombre ≥ 0.80, sin conflicto · clave=••••••1344 · similitud=1.00"], "usuario": ["Unimos los registros C000006 y C037587 porque tienen el mismo número de documento.", "Unimos los registros C000006 y C051690 porque comparten teléfono y el nombre es casi idéntico."], "auditoria": [{"lote": "2026-12-08", "version_reglas": "2026.12-v1", "registro_a": "C000006", "registro_b": "C037587", "regla": "R1", "clave": "•••••4755", "similitud": null, "explicacion": "Unimos los registros C000006 y C037587 porque tienen el mismo número de documento."}, {"lote": "2026-12-08", "version_reglas": "2026.12-v1", "registro_a": "C000006", "registro_b": "C051690", "regla": "R3", "clave": "••••••1344", "similitud": 1.0, "explicacion": "Unimos los registros C000006 y C051690 porque comparten teléfono y el nombre es casi idéntico."}]}, "millon": {"n": 1000000, "segundos": 130.04697399500003, "pares_evaluados": 22833547, "similitudes": 2753192, "pares_por_regla": {"R4": 22366126, "R2": 104441, "R1": 114591, "R3": 248389}, "precision": 0.9956176552881925, "exhaustividad": 0.9493171927367315, "pares_predichos": 285920, "pares_reales": 299865}};
+const CODIGO = [{"id": "pseudo", "g": "Algoritmo", "nombre": "Pseudocódigo", "archivo": "pseudocódigo", "ini": 1, "fin": 13, "resumen": "Toda la idea en 13 líneas: normalizar, buscar el cajón, comparar solo ahí y unir.", "lineas": ["<span class=\"kw\">para cada<\/span> registro r <span class=\"kw\">del<\/span> lote:", "    c ← normalizar(r)            <span class=\"cm\"># una vez; descarta comodines<\/span>", "    <span class=\"kw\">para cada<\/span> regla R <span class=\"kw\">en<\/span> (<span class=\"st\">R1<\/span>, <span class=\"st\">R2<\/span>, <span class=\"st\">R3<\/span>, <span class=\"st\">R4<\/span>):", "        k ← clave_R(c); <span class=\"kw\">si<\/span> k vacía: <span class=\"kw\">continuar<\/span>", "        bloque ← índice_R[k]      <span class=\"cm\"># búsqueda hash, O(1) promedio<\/span>", "        <span class=\"kw\">si<\/span> R ∈ {<span class=\"st\">R1<\/span>, <span class=\"st\">R2<\/span>} <span class=\"kw\">y<\/span> bloque no vacío:", "            unir(bloque[0], c, R)", "        <span class=\"kw\">si<\/span> R ∈ {<span class=\"st\">R3<\/span>, <span class=\"st\">R4<\/span>}:", "            <span class=\"kw\">para cada<\/span> <span class=\"kw\">o<\/span> <span class=\"kw\">en<\/span> bloque:", "                <span class=\"kw\">si<\/span> mismo_grupo(<span class=\"kw\">o<\/span>, c) <span class=\"kw\">o<\/span> conflicto(<span class=\"kw\">o<\/span>, c): <span class=\"kw\">continuar<\/span>", "                <span class=\"kw\">si<\/span> similitud(<span class=\"kw\">o<\/span>, c) ≥ umbral_R:", "                    unir(<span class=\"kw\">o<\/span>, c, R)    <span class=\"cm\"># guarda la evidencia<\/span>", "        índice_R[k].agregar(c)"], "notas": [{"a": 2, "b": 2, "t": "Una vez por registro", "d": "La limpieza ocurre al entrar; después solo se comparan claves limpias."}, {"a": 5, "b": 5, "t": "Abrir el cajón", "d": "Búsqueda en un diccionario hash: cuesta O(1) en promedio, sin recorrer la base."}, {"a": 6, "b": 7, "t": "Igualdad exacta", "d": "Documento y correo no necesitan similitud: basta unir con la primera ficha del cajón."}, {"a": 9, "b": 12, "t": "Comparar dentro del cajón", "d": "Primero lo barato (mismo grupo, vetos); la similitud del nombre solo si hace falta."}, {"a": 13, "b": 13, "t": "Queda guardado", "d": "El índice crece con cada registro: el lote de mañana no reprocesa la base."}]}, {"id": "normalizar", "g": "Algoritmo", "nombre": "Normalizar y validar", "archivo": "src/proyecto/deduplicacion.py", "ini": 11, "fin": 59, "resumen": "Limpia cada dato una sola vez y descarta los comodines que crean uniones falsas.", "lineas": ["VERSION_REGLAS = <span class=\"st\">\"<\/span><span class=\"st\">2026.12-v1<\/span><span class=\"st\">\"<\/span>", "UMBRAL_TELEFONO = <span class=\"nu\">0.80<\/span>", "UMBRAL_NACIMIENTO = <span class=\"nu\">0.88<\/span>", "", "REGLAS = {", "    <span class=\"st\">\"<\/span><span class=\"st\">R1<\/span><span class=\"st\">\"<\/span>: <span class=\"st\">\"<\/span><span class=\"st\">mismo documento<\/span><span class=\"st\">\"<\/span>,", "    <span class=\"st\">\"<\/span><span class=\"st\">R2<\/span><span class=\"st\">\"<\/span>: <span class=\"st\">\"<\/span><span class=\"st\">mismo correo<\/span><span class=\"st\">\"<\/span>,", "    <span class=\"st\">\"<\/span><span class=\"st\">R3<\/span><span class=\"st\">\"<\/span>: <span class=\"st\">f<\/span><span class=\"st\">\"<\/span><span class=\"st\">mismo teléfono, nombre ≥ <\/span><span class=\"st\">{<\/span>UMBRAL_TELEFONO<span class=\"st\">:<\/span><span class=\"st\">.2f<\/span><span class=\"st\">}<\/span><span class=\"st\">, sin conflicto<\/span><span class=\"st\">\"<\/span>,", "    <span class=\"st\">\"<\/span><span class=\"st\">R4<\/span><span class=\"st\">\"<\/span>: <span class=\"st\">f<\/span><span class=\"st\">\"<\/span><span class=\"st\">misma fecha de nacimiento, nombre ≥ <\/span><span class=\"st\">{<\/span>UMBRAL_NACIMIENTO<span class=\"st\">:<\/span><span class=\"st\">.2f<\/span><span class=\"st\">}<\/span><span class=\"st\">, sin conflicto<\/span><span class=\"st\">\"<\/span>,", "}", "COMODINES = {<span class=\"st\">\"<\/span><span class=\"st\">sincorreo<\/span><span class=\"st\">\"<\/span>, <span class=\"st\">\"<\/span><span class=\"st\">notiene<\/span><span class=\"st\">\"<\/span>, <span class=\"st\">\"<\/span><span class=\"st\">ninguno<\/span><span class=\"st\">\"<\/span>, <span class=\"st\">\"<\/span><span class=\"st\">correo<\/span><span class=\"st\">\"<\/span>, <span class=\"st\">\"<\/span><span class=\"st\">na<\/span><span class=\"st\">\"<\/span>, <span class=\"st\">\"<\/span><span class=\"st\">no<\/span><span class=\"st\">\"<\/span>}", "PATRON_CORREO = re.compile(<span class=\"st\">r<\/span><span class=\"st\">\"<\/span><span class=\"st\">^[a-z0-9._<\/span><span class=\"st\">%<\/span><span class=\"st\">+-]+@[a-z0-9-]+(<\/span><span class=\"st\">\\<\/span><span class=\"st\">.[a-z0-9-]+)+$<\/span><span class=\"st\">\"<\/span>)", "", "", "<span class=\"kw\">def<\/span> <span class=\"fn\">normalizar_texto<\/span>(texto: <span class=\"bi\">str<\/span> | <span class=\"co\">None<\/span>) -&gt; <span class=\"bi\">str<\/span>:", "    <span class=\"kw\">if<\/span> <span class=\"kw\">not<\/span> texto:", "        <span class=\"kw\">return<\/span> <span class=\"st\">\"<\/span><span class=\"st\">\"<\/span>", "    sin_tildes = unicodedata.normalize(<span class=\"st\">\"<\/span><span class=\"st\">NFKD<\/span><span class=\"st\">\"<\/span>, texto)", "    sin_tildes = <span class=\"st\">\"<\/span><span class=\"st\">\"<\/span>.join(c <span class=\"kw\">for<\/span> c <span class=\"kw\">in<\/span> sin_tildes <span class=\"kw\">if<\/span> <span class=\"kw\">not<\/span> unicodedata.combining(c))", "    <span class=\"kw\">return<\/span> <span class=\"st\">\"<\/span><span class=\"st\"> <\/span><span class=\"st\">\"<\/span>.join(sin_tildes.lower().split())", "", "", "<span class=\"kw\">def<\/span> <span class=\"fn\">solo_digitos<\/span>(texto: <span class=\"bi\">str<\/span> | <span class=\"co\">None<\/span>) -&gt; <span class=\"bi\">str<\/span>:", "    <span class=\"kw\">return<\/span> <span class=\"st\">\"<\/span><span class=\"st\">\"<\/span>.join(c <span class=\"kw\">for<\/span> c <span class=\"kw\">in<\/span> (texto <span class=\"kw\">or<\/span> <span class=\"st\">\"<\/span><span class=\"st\">\"<\/span>) <span class=\"kw\">if<\/span> c.isdigit())", "", "", "<span class=\"kw\">def<\/span> <span class=\"fn\">_repetido<\/span>(digitos: <span class=\"bi\">str<\/span>) -&gt; <span class=\"bi\">bool<\/span>:", "    <span class=\"kw\">return<\/span> <span class=\"bi\">len<\/span>(<span class=\"bi\">set<\/span>(digitos[-<span class=\"nu\">7<\/span>:])) &lt;= <span class=\"nu\">1<\/span>", "", "", "<span class=\"kw\">def<\/span> <span class=\"fn\">normalizar_documento<\/span>(texto: <span class=\"bi\">str<\/span> | <span class=\"co\">None<\/span>) -&gt; <span class=\"bi\">str<\/span>:", "    digitos = solo_digitos(texto)", "    <span class=\"kw\">return<\/span> digitos <span class=\"kw\">if<\/span> <span class=\"bi\">len<\/span>(digitos) &gt;= <span class=\"nu\">6<\/span> <span class=\"kw\">and<\/span> <span class=\"kw\">not<\/span> _repetido(digitos) <span class=\"kw\">else<\/span> <span class=\"st\">\"<\/span><span class=\"st\">\"<\/span>", "", "", "<span class=\"kw\">def<\/span> <span class=\"fn\">normalizar_correo<\/span>(texto: <span class=\"bi\">str<\/span> | <span class=\"co\">None<\/span>) -&gt; <span class=\"bi\">str<\/span>:", "    correo = normalizar_texto(texto).replace(<span class=\"st\">\"<\/span><span class=\"st\"> <\/span><span class=\"st\">\"<\/span>, <span class=\"st\">\"<\/span><span class=\"st\">\"<\/span>)", "    <span class=\"kw\">if<\/span> <span class=\"kw\">not<\/span> PATRON_CORREO.match(correo) <span class=\"kw\">or<\/span> correo.split(<span class=\"st\">\"<\/span><span class=\"st\">@<\/span><span class=\"st\">\"<\/span>)[<span class=\"nu\">0<\/span>] <span class=\"kw\">in<\/span> COMODINES:", "        <span class=\"kw\">return<\/span> <span class=\"st\">\"<\/span><span class=\"st\">\"<\/span>", "    <span class=\"kw\">return<\/span> correo", "", "", "<span class=\"kw\">def<\/span> <span class=\"fn\">normalizar_telefono<\/span>(texto: <span class=\"bi\">str<\/span> | <span class=\"co\">None<\/span>) -&gt; <span class=\"bi\">str<\/span>:", "    digitos = solo_digitos(texto)[-<span class=\"nu\">10<\/span>:]", "    <span class=\"kw\">return<\/span> digitos <span class=\"kw\">if<\/span> <span class=\"bi\">len<\/span>(digitos) == <span class=\"nu\">10<\/span> <span class=\"kw\">and<\/span> <span class=\"kw\">not<\/span> _repetido(digitos) <span class=\"kw\">else<\/span> <span class=\"st\">\"<\/span><span class=\"st\">\"<\/span>", "", "", "<span class=\"kw\">def<\/span> <span class=\"fn\">normalizar_nombre<\/span>(texto: <span class=\"bi\">str<\/span> | <span class=\"co\">None<\/span>) -&gt; <span class=\"bi\">str<\/span>:", "    <span class=\"kw\">return<\/span> <span class=\"st\">\"<\/span><span class=\"st\"> <\/span><span class=\"st\">\"<\/span>.join(<span class=\"bi\">sorted<\/span>(normalizar_texto(texto).replace(<span class=\"st\">\"<\/span><span class=\"st\">-<\/span><span class=\"st\">\"<\/span>, <span class=\"st\">\"<\/span><span class=\"st\"> <\/span><span class=\"st\">\"<\/span>).split()))"], "notas": [{"a": 11, "b": 13, "t": "Versión y umbrales", "d": "Cada fila de la bitácora guarda esta versión. Los umbrales de similitud se ajustan aquí."}, {"a": 15, "b": 20, "t": "Las cuatro reglas", "d": "R1 y R2 son igualdades exactas; R3 y R4 piden además un nombre parecido y ningún conflicto."}, {"a": 21, "b": 22, "t": "Comodines y formato", "d": "Usuarios de relleno (sincorreo@…) y el patrón de un correo válido, definidos una vez."}, {"a": 25, "b": 30, "t": "Sin tildes ni mayúsculas", "d": "NFKD separa la tilde de la letra y se descarta: «BOLAÑOS» y «bolanos» quedan iguales."}, {"a": 37, "b": 38, "t": "Detector de comodines", "d": "Si los últimos 7 dígitos son iguales (3000000000, 11111111), el dato no sirve como clave."}, {"a": 46, "b": 50, "t": "Correo válido o vacío", "d": "Un correo con mal formato o de relleno queda vacío y no entra a ningún cajón."}, {"a": 53, "b": 55, "t": "Teléfono de 10 dígitos", "d": "«+57 310 555 0101» se vuelve 3105550101: se toman los últimos 10 dígitos."}, {"a": 58, "b": 59, "t": "Palabras ordenadas", "d": "«Paz Ruiz Andrea» y «Andrea Paz Ruiz» quedan escritos igual antes de compararse."}]}, {"id": "ficha", "g": "Algoritmo", "nombre": "Similitud y ficha", "archivo": "src/proyecto/deduplicacion.py", "ini": 62, "fin": 93, "resumen": "La similitud del nombre, el enmascarado de claves y la ficha limpia de cada cliente.", "lineas": ["<span class=\"kw\">def<\/span> <span class=\"fn\">similitud<\/span>(a: <span class=\"bi\">str<\/span>, b: <span class=\"bi\">str<\/span>) -&gt; <span class=\"bi\">float<\/span>:", "    <span class=\"kw\">return<\/span> SequenceMatcher(<span class=\"co\">None<\/span>, a, b).ratio()", "", "", "<span class=\"kw\">def<\/span> <span class=\"fn\">enmascarar<\/span>(valor: <span class=\"bi\">str<\/span>) -&gt; <span class=\"bi\">str<\/span>:", "    <span class=\"kw\">if<\/span> <span class=\"st\">\"<\/span><span class=\"st\">@<\/span><span class=\"st\">\"<\/span> <span class=\"kw\">in<\/span> valor:", "        usuario, dominio = valor.split(<span class=\"st\">\"<\/span><span class=\"st\">@<\/span><span class=\"st\">\"<\/span>, <span class=\"nu\">1<\/span>)", "        <span class=\"kw\">return<\/span> <span class=\"st\">f<\/span><span class=\"st\">\"<\/span><span class=\"st\">{<\/span>usuario[:<span class=\"nu\">2<\/span>]<span class=\"st\">}<\/span><span class=\"st\">•••@<\/span><span class=\"st\">{<\/span>dominio<span class=\"st\">}<\/span><span class=\"st\">\"<\/span>", "    <span class=\"kw\">if<\/span> <span class=\"st\">\"<\/span><span class=\"st\">-<\/span><span class=\"st\">\"<\/span> <span class=\"kw\">in<\/span> valor:", "        <span class=\"kw\">return<\/span> <span class=\"st\">\"<\/span><span class=\"st\">••••<\/span><span class=\"st\">\"<\/span> + valor[<span class=\"nu\">4<\/span>:]", "    <span class=\"kw\">return<\/span> <span class=\"st\">\"<\/span><span class=\"st\">•<\/span><span class=\"st\">\"<\/span> * <span class=\"bi\">max<\/span>(<span class=\"bi\">len<\/span>(valor) - <span class=\"nu\">4<\/span>, <span class=\"nu\">0<\/span>) + valor[-<span class=\"nu\">4<\/span>:] <span class=\"kw\">if<\/span> valor[:<span class=\"nu\">1<\/span>].isdigit() <span class=\"kw\">else<\/span> valor", "", "", "<span class=\"dc\">@dataclass<\/span>(frozen=<span class=\"co\">True<\/span>, slots=<span class=\"co\">True<\/span>)", "<span class=\"kw\">class<\/span> <span class=\"fn\">Cliente<\/span>:", "    <span class=\"bi\">id<\/span>: <span class=\"bi\">str<\/span>", "    nombre: <span class=\"bi\">str<\/span>", "    documento: <span class=\"bi\">str<\/span>", "    correo: <span class=\"bi\">str<\/span>", "    telefono: <span class=\"bi\">str<\/span>", "    nacimiento: <span class=\"bi\">str<\/span>", "", "", "<span class=\"kw\">def<\/span> <span class=\"fn\">preparar<\/span>(registro: <span class=\"bi\">dict<\/span>) -&gt; Cliente:", "    <span class=\"kw\">return<\/span> Cliente(", "        <span class=\"bi\">id<\/span>=<span class=\"bi\">str<\/span>(registro[<span class=\"st\">\"<\/span><span class=\"st\">id<\/span><span class=\"st\">\"<\/span>]),", "        nombre=normalizar_nombre(registro.get(<span class=\"st\">\"<\/span><span class=\"st\">nombre<\/span><span class=\"st\">\"<\/span>)),", "        documento=normalizar_documento(registro.get(<span class=\"st\">\"<\/span><span class=\"st\">documento<\/span><span class=\"st\">\"<\/span>)),", "        correo=normalizar_correo(registro.get(<span class=\"st\">\"<\/span><span class=\"st\">correo<\/span><span class=\"st\">\"<\/span>)),", "        telefono=normalizar_telefono(registro.get(<span class=\"st\">\"<\/span><span class=\"st\">telefono<\/span><span class=\"st\">\"<\/span>)),", "        nacimiento=(registro.get(<span class=\"st\">\"<\/span><span class=\"st\">nacimiento<\/span><span class=\"st\">\"<\/span>) <span class=\"kw\">or<\/span> <span class=\"st\">\"<\/span><span class=\"st\">\"<\/span>).strip(),", "    )"], "notas": [{"a": 62, "b": 63, "t": "Similitud del nombre", "d": "Ratio de SequenceMatcher: 2 × caracteres en común / total. 1,00 es idéntico. Es la operación cara."}, {"a": 66, "b": 72, "t": "Enmascarar la clave", "d": "Deja ver solo el final: ••••••3456 o lu•••@x.co. La bitácora no expone datos personales."}, {"a": 75, "b": 82, "t": "Ficha inmutable", "d": "frozen y slots: una ficha liviana que no cambia después de prepararse."}, {"a": 85, "b": 92, "t": "Preparar al entrar", "d": "Aplica todas las normalizaciones de una vez y devuelve la ficha con sus cuatro claves."}]}, {"id": "reglas", "g": "Algoritmo", "nombre": "Reglas y vetos", "archivo": "src/proyecto/deduplicacion.py", "ini": 190, "fin": 214, "resumen": "Cuándo dos fichas son la misma persona, evaluando primero lo barato.", "lineas": ["<span class=\"kw\">def<\/span> <span class=\"fn\">sin_conflicto<\/span>(a: Cliente, b: Cliente, regla: <span class=\"bi\">str<\/span>) -&gt; <span class=\"bi\">bool<\/span>:", "    <span class=\"kw\">if<\/span> a.documento <span class=\"kw\">and<\/span> b.documento <span class=\"kw\">and<\/span> a.documento != b.documento:", "        <span class=\"kw\">return<\/span> <span class=\"co\">False<\/span>", "    fechas_distintas = a.nacimiento <span class=\"kw\">and<\/span> b.nacimiento <span class=\"kw\">and<\/span> a.nacimiento != b.nacimiento", "    <span class=\"kw\">return<\/span> <span class=\"kw\">not<\/span> (regla == <span class=\"st\">\"<\/span><span class=\"st\">R3<\/span><span class=\"st\">\"<\/span> <span class=\"kw\">and<\/span> fechas_distintas)", "", "", "<span class=\"kw\">def<\/span> <span class=\"fn\">_evaluar_par<\/span>(", "    a: Cliente, b: Cliente, sim: <span class=\"bi\">float<\/span> | <span class=\"co\">None<\/span>", ") -&gt; <span class=\"bi\">tuple<\/span>[Evidencia | <span class=\"co\">None<\/span>, <span class=\"bi\">bool<\/span>]:", "    calculada = <span class=\"co\">False<\/span>", "    <span class=\"kw\">if<\/span> a.documento <span class=\"kw\">and<\/span> a.documento == b.documento:", "        <span class=\"kw\">return<\/span> Evidencia(a.id, b.id, <span class=\"st\">\"<\/span><span class=\"st\">R1<\/span><span class=\"st\">\"<\/span>, a.documento), calculada", "    <span class=\"kw\">if<\/span> a.correo <span class=\"kw\">and<\/span> a.correo == b.correo:", "        <span class=\"kw\">return<\/span> Evidencia(a.id, b.id, <span class=\"st\">\"<\/span><span class=\"st\">R2<\/span><span class=\"st\">\"<\/span>, a.correo), calculada", "    <span class=\"kw\">for<\/span> regla, clave_a, clave_b, umbral <span class=\"kw\">in<\/span> (", "        (<span class=\"st\">\"<\/span><span class=\"st\">R3<\/span><span class=\"st\">\"<\/span>, a.telefono, b.telefono, UMBRAL_TELEFONO),", "        (<span class=\"st\">\"<\/span><span class=\"st\">R4<\/span><span class=\"st\">\"<\/span>, a.nacimiento, b.nacimiento, UMBRAL_NACIMIENTO),", "    ):", "        <span class=\"kw\">if<\/span> clave_a <span class=\"kw\">and<\/span> clave_a == clave_b <span class=\"kw\">and<\/span> sin_conflicto(a, b, regla):", "            <span class=\"kw\">if<\/span> sim <span class=\"kw\">is<\/span> <span class=\"co\">None<\/span>:", "                sim, calculada = similitud(a.nombre, b.nombre), <span class=\"co\">True<\/span>", "            <span class=\"kw\">if<\/span> sim &gt;= umbral:", "                <span class=\"kw\">return<\/span> Evidencia(a.id, b.id, regla, clave_a, sim), calculada", "    <span class=\"kw\">return<\/span> <span class=\"co\">None<\/span>, calculada"], "notas": [{"a": 190, "b": 192, "t": "Veto por documento", "d": "Si los dos tienen documento y es distinto, son personas distintas: ninguna regla los une."}, {"a": 193, "b": 194, "t": "Veto por fecha (solo R3)", "d": "Con teléfono compartido, una fecha distinta delata a un familiar, no a un duplicado."}, {"a": 201, "b": 204, "t": "Primero lo barato", "d": "Igualdades exactas de documento y correo: no necesitan similitud."}, {"a": 205, "b": 208, "t": "R3 y R4", "d": "Misma clave, sin conflicto y nombre ≥ umbral (0,80 con teléfono, 0,88 con fecha)."}, {"a": 210, "b": 211, "t": "Cortocircuito", "d": "La similitud se calcula solo si se llega hasta aquí. Así el método actual baja de 48 h a 36 min."}]}, {"id": "unionfind", "g": "Algoritmo", "nombre": "Union-find", "archivo": "src/proyecto/deduplicacion.py", "ini": 132, "fin": 158, "resumen": "Forma los grupos por transitividad: si A = B y B = C, entonces A, B y C son uno.", "lineas": ["<span class=\"kw\">class<\/span> <span class=\"fn\">UnionFind<\/span>:", "    <span class=\"kw\">def<\/span> <span class=\"fn\">__init__<\/span>(<span class=\"bi\">self<\/span>) -&gt; <span class=\"co\">None<\/span>:", "        <span class=\"bi\">self<\/span>.padre: <span class=\"bi\">dict<\/span>[<span class=\"bi\">str<\/span>, <span class=\"bi\">str<\/span>] = {}", "        <span class=\"bi\">self<\/span>.tamano: <span class=\"bi\">dict<\/span>[<span class=\"bi\">str<\/span>, <span class=\"bi\">int<\/span>] = {}", "", "    <span class=\"kw\">def<\/span> <span class=\"fn\">agregar<\/span>(<span class=\"bi\">self<\/span>, x: <span class=\"bi\">str<\/span>) -&gt; <span class=\"co\">None<\/span>:", "        <span class=\"kw\">if<\/span> x <span class=\"kw\">not<\/span> <span class=\"kw\">in<\/span> <span class=\"bi\">self<\/span>.padre:", "            <span class=\"bi\">self<\/span>.padre[x] = x", "            <span class=\"bi\">self<\/span>.tamano[x] = <span class=\"nu\">1<\/span>", "", "    <span class=\"kw\">def<\/span> <span class=\"fn\">encontrar<\/span>(<span class=\"bi\">self<\/span>, x: <span class=\"bi\">str<\/span>) -&gt; <span class=\"bi\">str<\/span>:", "        raiz = x", "        <span class=\"kw\">while<\/span> <span class=\"bi\">self<\/span>.padre[raiz] != raiz:", "            raiz = <span class=\"bi\">self<\/span>.padre[raiz]", "        <span class=\"kw\">while<\/span> <span class=\"bi\">self<\/span>.padre[x] != raiz:", "            <span class=\"bi\">self<\/span>.padre[x], x = raiz, <span class=\"bi\">self<\/span>.padre[x]", "        <span class=\"kw\">return<\/span> raiz", "", "    <span class=\"kw\">def<\/span> <span class=\"fn\">unir<\/span>(<span class=\"bi\">self<\/span>, a: <span class=\"bi\">str<\/span>, b: <span class=\"bi\">str<\/span>) -&gt; <span class=\"bi\">bool<\/span>:", "        ra, rb = <span class=\"bi\">self<\/span>.encontrar(a), <span class=\"bi\">self<\/span>.encontrar(b)", "        <span class=\"kw\">if<\/span> ra == rb:", "            <span class=\"kw\">return<\/span> <span class=\"co\">False<\/span>", "        <span class=\"kw\">if<\/span> <span class=\"bi\">self<\/span>.tamano[ra] &lt; <span class=\"bi\">self<\/span>.tamano[rb]:", "            ra, rb = rb, ra", "        <span class=\"bi\">self<\/span>.padre[rb] = ra", "        <span class=\"bi\">self<\/span>.tamano[ra] += <span class=\"bi\">self<\/span>.tamano[rb]", "        <span class=\"kw\">return<\/span> <span class=\"co\">True<\/span>"], "notas": [{"a": 133, "b": 135, "t": "Padre y tamaño", "d": "Dos diccionarios: a quién apunta cada registro y cuántos hay en cada grupo."}, {"a": 137, "b": 140, "t": "Grupo de uno", "d": "Cada registro nuevo empieza siendo su propio grupo, de tamaño 1."}, {"a": 142, "b": 148, "t": "Compresión de caminos", "d": "Sube hasta la raíz y luego hace que todo el camino apunte directo a ella."}, {"a": 150, "b": 153, "t": "Ya estaban juntos", "d": "Si comparten raíz devuelve False: no se escribe evidencia repetida."}, {"a": 154, "b": 158, "t": "Unión por tamaño", "d": "El grupo pequeño cuelga del grande: árboles bajos, casi O(1) por operación."}]}, {"id": "indice", "g": "Algoritmo", "nombre": "Índice por bloques", "archivo": "src/proyecto/deduplicacion.py", "ini": 240, "fin": 292, "resumen": "El corazón de la propuesta: cada ficha se compara solo con las de su cajón.", "lineas": ["<span class=\"kw\">class<\/span> <span class=\"fn\">IndiceClientes<\/span>:", "    <span class=\"st\">\"\"\"Índices hash por clave: cada registro solo se compara con su bloque.\"\"\"<\/span>", "", "    <span class=\"kw\">def<\/span> <span class=\"fn\">__init__<\/span>(<span class=\"bi\">self<\/span>) -&gt; <span class=\"co\">None<\/span>:", "        <span class=\"bi\">self<\/span>.res = Resultado(UnionFind())", "        <span class=\"bi\">self<\/span>.bloques: <span class=\"bi\">dict<\/span>[<span class=\"bi\">str<\/span>, <span class=\"bi\">dict<\/span>[<span class=\"bi\">str<\/span>, <span class=\"bi\">list<\/span>[Cliente]]] = {", "            r: defaultdict(<span class=\"bi\">list<\/span>) <span class=\"kw\">for<\/span> r <span class=\"kw\">in<\/span> REGLAS", "        }", "", "    <span class=\"kw\">def<\/span> <span class=\"fn\">agregar<\/span>(<span class=\"bi\">self<\/span>, registro: <span class=\"bi\">dict<\/span>) -&gt; <span class=\"co\">None<\/span>:", "        c = preparar(registro)", "        res = <span class=\"bi\">self<\/span>.res", "        res.uf.agregar(c.id)", "        res.documentos[c.id] = c.documento", "        claves = {", "            <span class=\"st\">\"<\/span><span class=\"st\">R1<\/span><span class=\"st\">\"<\/span>: c.documento,", "            <span class=\"st\">\"<\/span><span class=\"st\">R2<\/span><span class=\"st\">\"<\/span>: c.correo,", "            <span class=\"st\">\"<\/span><span class=\"st\">R3<\/span><span class=\"st\">\"<\/span>: c.telefono,", "            <span class=\"st\">\"<\/span><span class=\"st\">R4<\/span><span class=\"st\">\"<\/span>: c.nacimiento,", "        }", "        <span class=\"kw\">for<\/span> regla, clave <span class=\"kw\">in<\/span> claves.items():", "            <span class=\"kw\">if<\/span> <span class=\"kw\">not<\/span> clave:", "                <span class=\"kw\">continue<\/span>", "            bloque = <span class=\"bi\">self<\/span>.bloques[regla][clave]", "            <span class=\"kw\">if<\/span> regla <span class=\"kw\">in<\/span> (<span class=\"st\">\"<\/span><span class=\"st\">R1<\/span><span class=\"st\">\"<\/span>, <span class=\"st\">\"<\/span><span class=\"st\">R2<\/span><span class=\"st\">\"<\/span>):", "                <span class=\"kw\">if<\/span> bloque:", "                    res.pares_evaluados += <span class=\"nu\">1<\/span>", "                    res.pares_por_regla[regla] += <span class=\"nu\">1<\/span>", "                    <span class=\"kw\">if<\/span> res.uf.unir(bloque[<span class=\"nu\">0<\/span>].id, c.id):", "                        res.bitacora.append(Evidencia(bloque[<span class=\"nu\">0<\/span>].id, c.id, regla, clave))", "            <span class=\"kw\">else<\/span>:", "                umbral = UMBRAL_TELEFONO <span class=\"kw\">if<\/span> regla == <span class=\"st\">\"<\/span><span class=\"st\">R3<\/span><span class=\"st\">\"<\/span> <span class=\"kw\">else<\/span> UMBRAL_NACIMIENTO", "                <span class=\"kw\">for<\/span> otro <span class=\"kw\">in<\/span> bloque:", "                    res.pares_evaluados += <span class=\"nu\">1<\/span>", "                    res.pares_por_regla[regla] += <span class=\"nu\">1<\/span>", "                    <span class=\"kw\">if<\/span> res.uf.encontrar(otro.id) == res.uf.encontrar(c.id):", "                        <span class=\"kw\">continue<\/span>", "                    <span class=\"kw\">if<\/span> <span class=\"kw\">not<\/span> sin_conflicto(otro, c, regla):", "                        <span class=\"kw\">continue<\/span>", "                    sim = similitud(otro.nombre, c.nombre)", "                    res.similitudes += <span class=\"nu\">1<\/span>", "                    <span class=\"kw\">if<\/span> sim &gt;= umbral <span class=\"kw\">and<\/span> res.uf.unir(otro.id, c.id):", "                        res.bitacora.append(Evidencia(otro.id, c.id, regla, clave, sim))", "            bloque.append(c)", "", "    <span class=\"kw\">def<\/span> <span class=\"fn\">agregar_lote<\/span>(<span class=\"bi\">self<\/span>, registros: <span class=\"bi\">list<\/span>[<span class=\"bi\">dict<\/span>]) -&gt; Resultado:", "        <span class=\"kw\">for<\/span> r <span class=\"kw\">in<\/span> registros:", "            <span class=\"bi\">self<\/span>.agregar(r)", "        <span class=\"kw\">return<\/span> <span class=\"bi\">self<\/span>.res", "", "", "<span class=\"kw\">def<\/span> <span class=\"fn\">deduplicar_por_bloques<\/span>(registros: <span class=\"bi\">list<\/span>[<span class=\"bi\">dict<\/span>]) -&gt; Resultado:", "    <span class=\"kw\">return<\/span> IndiceClientes().agregar_lote(registros)"], "notas": [{"a": 245, "b": 247, "t": "Cuatro diccionarios hash", "d": "Uno por regla. Cada llave es un cajón con las fichas que comparten ese dato."}, {"a": 254, "b": 259, "t": "La llave es la regla", "d": "La llave del cajón es el dato exacto que exige la regla: ningún par válido queda fuera."}, {"a": 263, "b": 263, "t": "Abrir el cajón", "d": "Búsqueda hash, O(1) promedio. Si la clave es nueva, el cajón empieza vacío."}, {"a": 264, "b": 269, "t": "R1 y R2: basta la primera", "d": "Todo el cajón ya está unido: comparar con la primera ficha es suficiente."}, {"a": 272, "b": 282, "t": "R3 y R4: recorrer el cajón", "d": "Salta si ya están juntos o hay veto; solo entonces calcula la similitud."}, {"a": 283, "b": 283, "t": "Incremental", "d": "La ficha queda en su cajón: un registro de mañana se compara solo con ella y sus vecinas."}, {"a": 285, "b": 288, "t": "Un lote completo", "d": "El lote nocturno es solo agregar registros uno por uno al mismo índice."}]}, {"id": "actual", "g": "Comparación", "nombre": "Proceso actual O(n²)", "archivo": "src/proyecto/deduplicacion.py", "ini": 217, "fin": 237, "resumen": "La línea base: compara cada registro con todos los demás.", "lineas": ["<span class=\"kw\">def<\/span> <span class=\"fn\">deduplicar_todos_los_pares<\/span>(", "    registros: <span class=\"bi\">list<\/span>[<span class=\"bi\">dict<\/span>], cortocircuito: <span class=\"bi\">bool<\/span> = <span class=\"co\">False<\/span>", ") -&gt; Resultado:", "    <span class=\"st\">\"\"\"Proceso actual: compara cada registro con todos los demás, O(n²).\"\"\"<\/span>", "    clientes = [preparar(r) <span class=\"kw\">for<\/span> r <span class=\"kw\">in<\/span> registros]", "    res = Resultado(UnionFind())", "    <span class=\"kw\">for<\/span> c <span class=\"kw\">in<\/span> clientes:", "        res.uf.agregar(c.id)", "        res.documentos[c.id] = c.documento", "    <span class=\"kw\">for<\/span> i, a <span class=\"kw\">in<\/span> <span class=\"bi\">enumerate<\/span>(clientes):", "        <span class=\"kw\">for<\/span> b <span class=\"kw\">in<\/span> clientes[i + <span class=\"nu\">1<\/span> :]:", "            res.pares_evaluados += <span class=\"nu\">1<\/span>", "            sim = <span class=\"co\">None<\/span>", "            <span class=\"kw\">if<\/span> <span class=\"kw\">not<\/span> cortocircuito:", "                sim = similitud(a.nombre, b.nombre)", "                res.similitudes += <span class=\"nu\">1<\/span>", "            evidencia, calculada = _evaluar_par(a, b, sim)", "            res.similitudes += calculada", "            <span class=\"kw\">if<\/span> evidencia <span class=\"kw\">and<\/span> res.uf.unir(a.id, b.id):", "                res.bitacora.append(evidencia)", "    <span class=\"kw\">return<\/span> res"], "notas": [{"a": 226, "b": 227, "t": "Todos contra todos", "d": "Doble ciclo: n(n−1)/2 pares. Con 120.000 clientes son 7.200 millones."}, {"a": 230, "b": 232, "t": "Similitud en cada par", "d": "El proceso actual la calcula siempre: 23,9 µs por par, ≈ 48 h en total."}, {"a": 233, "b": 236, "t": "Mismas reglas", "d": "Usa la misma función que el índice: por eso los resultados se pueden comparar grupo a grupo."}]}, {"id": "calidad", "g": "Comparación", "nombre": "Precisión y exhaustividad", "archivo": "src/proyecto/deduplicacion.py", "ini": 295, "fin": 318, "resumen": "Mide aciertos contra la persona real que traen los datos sintéticos.", "lineas": ["<span class=\"kw\">def<\/span> <span class=\"fn\">calidad<\/span>(resultado: Resultado, entidad: <span class=\"bi\">dict<\/span>[<span class=\"bi\">str<\/span>, <span class=\"bi\">str<\/span>]) -&gt; <span class=\"bi\">dict<\/span>[<span class=\"bi\">str<\/span>, <span class=\"bi\">float<\/span>]:", "    <span class=\"st\">\"\"\"Precisión y exhaustividad por pares frente a la entidad real conocida.\"\"\"<\/span>", "", "    <span class=\"kw\">def<\/span> <span class=\"fn\">pares<\/span>(conteos) -&gt; <span class=\"bi\">int<\/span>:", "        <span class=\"kw\">return<\/span> <span class=\"bi\">sum<\/span>(k * (k - <span class=\"nu\">1<\/span>) // <span class=\"nu\">2<\/span> <span class=\"kw\">for<\/span> k <span class=\"kw\">in<\/span> conteos)", "", "    reales: <span class=\"bi\">dict<\/span>[<span class=\"bi\">str<\/span>, <span class=\"bi\">int<\/span>] = defaultdict(<span class=\"bi\">int<\/span>)", "    cruce: <span class=\"bi\">dict<\/span>[<span class=\"bi\">tuple<\/span>[<span class=\"bi\">str<\/span>, <span class=\"bi\">str<\/span>], <span class=\"bi\">int<\/span>] = defaultdict(<span class=\"bi\">int<\/span>)", "    tamanos: <span class=\"bi\">list<\/span>[<span class=\"bi\">int<\/span>] = []", "    <span class=\"kw\">for<\/span> grupo <span class=\"kw\">in<\/span> resultado.grupos():", "        tamanos.append(<span class=\"bi\">len<\/span>(grupo))", "        <span class=\"kw\">for<\/span> x <span class=\"kw\">in<\/span> grupo:", "            cruce[(grupo[<span class=\"nu\">0<\/span>], entidad[x])] += <span class=\"nu\">1<\/span>", "    <span class=\"kw\">for<\/span> x <span class=\"kw\">in<\/span> entidad.values():", "        reales[x] += <span class=\"nu\">1<\/span>", "    aciertos = pares(cruce.values())", "    predichos = pares(tamanos)", "    verdaderos = pares(reales.values())", "    <span class=\"kw\">return<\/span> {", "        <span class=\"st\">\"<\/span><span class=\"st\">precision<\/span><span class=\"st\">\"<\/span>: aciertos / predichos <span class=\"kw\">if<\/span> predichos <span class=\"kw\">else<\/span> <span class=\"nu\">1.0<\/span>,", "        <span class=\"st\">\"<\/span><span class=\"st\">exhaustividad<\/span><span class=\"st\">\"<\/span>: aciertos / verdaderos <span class=\"kw\">if<\/span> verdaderos <span class=\"kw\">else<\/span> <span class=\"nu\">1.0<\/span>,", "        <span class=\"st\">\"<\/span><span class=\"st\">pares_predichos<\/span><span class=\"st\">\"<\/span>: predichos,", "        <span class=\"st\">\"<\/span><span class=\"st\">pares_reales<\/span><span class=\"st\">\"<\/span>: verdaderos,", "    }"], "notas": [{"a": 298, "b": 299, "t": "Pares dentro de un grupo", "d": "Un grupo de k registros contiene k(k−1)/2 pares."}, {"a": 304, "b": 307, "t": "Cruce con la verdad", "d": "Cuenta cuántos registros de cada grupo pertenecen a la misma persona real."}, {"a": 314, "b": 315, "t": "Las dos métricas", "d": "Precisión: de los pares unidos, cuántos son correctos (99,8 %). Exhaustividad: de los pares reales, cuántos se hallaron (94,8 %)."}]}, {"id": "evidencia", "g": "Explicación", "nombre": "Evidencia por unión", "archivo": "src/proyecto/deduplicacion.py", "ini": 96, "fin": 129, "resumen": "Cada unión guarda su razón y la cuenta en tres versiones.", "lineas": ["<span class=\"dc\">@dataclass<\/span>(slots=<span class=\"co\">True<\/span>)", "<span class=\"kw\">class<\/span> <span class=\"fn\">Evidencia<\/span>:", "    a: <span class=\"bi\">str<\/span>", "    b: <span class=\"bi\">str<\/span>", "    regla: <span class=\"bi\">str<\/span>", "    valor: <span class=\"bi\">str<\/span>", "    puntaje: <span class=\"bi\">float<\/span> | <span class=\"co\">None<\/span> = <span class=\"co\">None<\/span>", "", "    <span class=\"kw\">def<\/span> <span class=\"fn\">tecnica<\/span>(<span class=\"bi\">self<\/span>) -&gt; <span class=\"bi\">str<\/span>:", "        detalle = <span class=\"st\">f<\/span><span class=\"st\">\"<\/span><span class=\"st\">{<\/span><span class=\"bi\">self<\/span>.regla<span class=\"st\">}<\/span><span class=\"st\"> <\/span><span class=\"st\">{<\/span>REGLAS[<span class=\"bi\">self<\/span>.regla]<span class=\"st\">}<\/span><span class=\"st\"> · clave=<\/span><span class=\"st\">{<\/span>enmascarar(<span class=\"bi\">self<\/span>.valor)<span class=\"st\">}<\/span><span class=\"st\">\"<\/span>", "        <span class=\"kw\">if<\/span> <span class=\"bi\">self<\/span>.puntaje <span class=\"kw\">is<\/span> <span class=\"kw\">not<\/span> <span class=\"co\">None<\/span>:", "            detalle += <span class=\"st\">f<\/span><span class=\"st\">\"<\/span><span class=\"st\"> · similitud=<\/span><span class=\"st\">{<\/span><span class=\"bi\">self<\/span>.puntaje<span class=\"st\">:<\/span><span class=\"st\">.2f<\/span><span class=\"st\">}<\/span><span class=\"st\">\"<\/span>", "        <span class=\"kw\">return<\/span> <span class=\"st\">f<\/span><span class=\"st\">\"<\/span><span class=\"st\">{<\/span><span class=\"bi\">self<\/span>.a<span class=\"st\">}<\/span><span class=\"st\"> ↔ <\/span><span class=\"st\">{<\/span><span class=\"bi\">self<\/span>.b<span class=\"st\">}<\/span><span class=\"st\">: <\/span><span class=\"st\">{<\/span>detalle<span class=\"st\">}<\/span><span class=\"st\">\"<\/span>", "", "    <span class=\"kw\">def<\/span> <span class=\"fn\">fila<\/span>(<span class=\"bi\">self<\/span>, lote: <span class=\"bi\">str<\/span> = <span class=\"st\">\"<\/span><span class=\"st\">\"<\/span>) -&gt; <span class=\"bi\">dict<\/span>:", "        <span class=\"kw\">return<\/span> {", "            <span class=\"st\">\"<\/span><span class=\"st\">lote<\/span><span class=\"st\">\"<\/span>: lote,", "            <span class=\"st\">\"<\/span><span class=\"st\">version_reglas<\/span><span class=\"st\">\"<\/span>: VERSION_REGLAS,", "            <span class=\"st\">\"<\/span><span class=\"st\">registro_a<\/span><span class=\"st\">\"<\/span>: <span class=\"bi\">self<\/span>.a,", "            <span class=\"st\">\"<\/span><span class=\"st\">registro_b<\/span><span class=\"st\">\"<\/span>: <span class=\"bi\">self<\/span>.b,", "            <span class=\"st\">\"<\/span><span class=\"st\">regla<\/span><span class=\"st\">\"<\/span>: <span class=\"bi\">self<\/span>.regla,", "            <span class=\"st\">\"<\/span><span class=\"st\">clave<\/span><span class=\"st\">\"<\/span>: enmascarar(<span class=\"bi\">self<\/span>.valor),", "            <span class=\"st\">\"<\/span><span class=\"st\">similitud<\/span><span class=\"st\">\"<\/span>: <span class=\"co\">None<\/span> <span class=\"kw\">if<\/span> <span class=\"bi\">self<\/span>.puntaje <span class=\"kw\">is<\/span> <span class=\"co\">None<\/span> <span class=\"kw\">else<\/span> <span class=\"bi\">round<\/span>(<span class=\"bi\">self<\/span>.puntaje, <span class=\"nu\">3<\/span>),", "            <span class=\"st\">\"<\/span><span class=\"st\">explicacion<\/span><span class=\"st\">\"<\/span>: <span class=\"bi\">self<\/span>.usuario(),", "        }", "", "    <span class=\"kw\">def<\/span> <span class=\"fn\">usuario<\/span>(<span class=\"bi\">self<\/span>) -&gt; <span class=\"bi\">str<\/span>:", "        motivo = {", "            <span class=\"st\">\"<\/span><span class=\"st\">R1<\/span><span class=\"st\">\"<\/span>: <span class=\"st\">\"<\/span><span class=\"st\">tienen el mismo número de documento<\/span><span class=\"st\">\"<\/span>,", "            <span class=\"st\">\"<\/span><span class=\"st\">R2<\/span><span class=\"st\">\"<\/span>: <span class=\"st\">\"<\/span><span class=\"st\">usan el mismo correo electrónico<\/span><span class=\"st\">\"<\/span>,", "            <span class=\"st\">\"<\/span><span class=\"st\">R3<\/span><span class=\"st\">\"<\/span>: <span class=\"st\">\"<\/span><span class=\"st\">comparten teléfono y el nombre es casi idéntico<\/span><span class=\"st\">\"<\/span>,", "            <span class=\"st\">\"<\/span><span class=\"st\">R4<\/span><span class=\"st\">\"<\/span>: <span class=\"st\">\"<\/span><span class=\"st\">comparten fecha de nacimiento y el nombre es casi idéntico<\/span><span class=\"st\">\"<\/span>,", "        }[<span class=\"bi\">self<\/span>.regla]", "        <span class=\"kw\">return<\/span> <span class=\"st\">f<\/span><span class=\"st\">\"<\/span><span class=\"st\">Unimos los registros <\/span><span class=\"st\">{<\/span><span class=\"bi\">self<\/span>.a<span class=\"st\">}<\/span><span class=\"st\"> y <\/span><span class=\"st\">{<\/span><span class=\"bi\">self<\/span>.b<span class=\"st\">}<\/span><span class=\"st\"> porque <\/span><span class=\"st\">{<\/span>motivo<span class=\"st\">}<\/span><span class=\"st\">.<\/span><span class=\"st\">\"<\/span>"], "notas": [{"a": 97, "b": 102, "t": "Una fila por unión", "d": "Los dos registros, la regla, el dato que coincidió y el puntaje de similitud."}, {"a": 104, "b": 108, "t": "Para el equipo técnico", "d": "Regla, clave enmascarada y puntaje: sirve para depurar umbrales."}, {"a": 110, "b": 119, "t": "Para auditoría", "d": "Lote, versión de reglas y clave enmascarada: permite reproducir la decisión."}, {"a": 122, "b": 129, "t": "Para la persona usuaria", "d": "Una frase clara, sin datos internos."}]}, {"id": "resultado", "g": "Explicación", "nombre": "Resultado y revisión", "archivo": "src/proyecto/deduplicacion.py", "ini": 161, "fin": 187, "resumen": "Contadores de eficiencia, grupos finales y la cola de revisión humana.", "lineas": ["<span class=\"dc\">@dataclass<\/span>", "<span class=\"kw\">class<\/span> <span class=\"fn\">Resultado<\/span>:", "    uf: UnionFind", "    bitacora: <span class=\"bi\">list<\/span>[Evidencia] = field(default_factory=<span class=\"bi\">list<\/span>)", "    pares_evaluados: <span class=\"bi\">int<\/span> = <span class=\"nu\">0<\/span>", "    similitudes: <span class=\"bi\">int<\/span> = <span class=\"nu\">0<\/span>", "    pares_por_regla: Counter = field(default_factory=Counter)", "    documentos: <span class=\"bi\">dict<\/span>[<span class=\"bi\">str<\/span>, <span class=\"bi\">str<\/span>] = field(default_factory=<span class=\"bi\">dict<\/span>)", "", "    <span class=\"kw\">def<\/span> <span class=\"fn\">grupos<\/span>(<span class=\"bi\">self<\/span>) -&gt; <span class=\"bi\">list<\/span>[<span class=\"bi\">list<\/span>[<span class=\"bi\">str<\/span>]]:", "        por_raiz: <span class=\"bi\">dict<\/span>[<span class=\"bi\">str<\/span>, <span class=\"bi\">list<\/span>[<span class=\"bi\">str<\/span>]] = defaultdict(<span class=\"bi\">list<\/span>)", "        <span class=\"kw\">for<\/span> x <span class=\"kw\">in<\/span> <span class=\"bi\">self<\/span>.uf.padre:", "            por_raiz[<span class=\"bi\">self<\/span>.uf.encontrar(x)].append(x)", "        <span class=\"kw\">return<\/span> <span class=\"bi\">sorted<\/span>(<span class=\"bi\">sorted<\/span>(g) <span class=\"kw\">for<\/span> g <span class=\"kw\">in<\/span> por_raiz.values())", "", "    <span class=\"kw\">def<\/span> <span class=\"fn\">particion<\/span>(<span class=\"bi\">self<\/span>) -&gt; <span class=\"bi\">set<\/span>[<span class=\"bi\">frozenset<\/span>[<span class=\"bi\">str<\/span>]]:", "        <span class=\"kw\">return<\/span> {<span class=\"bi\">frozenset<\/span>(g) <span class=\"kw\">for<\/span> g <span class=\"kw\">in<\/span> <span class=\"bi\">self<\/span>.grupos()}", "", "    <span class=\"kw\">def<\/span> <span class=\"fn\">en_revision<\/span>(<span class=\"bi\">self<\/span>) -&gt; <span class=\"bi\">list<\/span>[<span class=\"bi\">list<\/span>[<span class=\"bi\">str<\/span>]]:", "        <span class=\"st\">\"\"\"Grupos unidos por encadenamiento que mezclan documentos distintos.\"\"\"<\/span>", "        <span class=\"kw\">return<\/span> [", "            g <span class=\"kw\">for<\/span> g <span class=\"kw\">in<\/span> <span class=\"bi\">self<\/span>.grupos() <span class=\"kw\">if<\/span> <span class=\"bi\">len<\/span>({<span class=\"bi\">self<\/span>.documentos[x] <span class=\"kw\">for<\/span> x <span class=\"kw\">in<\/span> g} - {<span class=\"st\">\"<\/span><span class=\"st\">\"<\/span>}) &gt; <span class=\"nu\">1<\/span>", "        ]", "", "    <span class=\"kw\">def<\/span> <span class=\"fn\">explicar<\/span>(<span class=\"bi\">self<\/span>, id_cliente: <span class=\"bi\">str<\/span>) -&gt; <span class=\"bi\">list<\/span>[Evidencia]:", "        raiz = <span class=\"bi\">self<\/span>.uf.encontrar(id_cliente)", "        <span class=\"kw\">return<\/span> [e <span class=\"kw\">for<\/span> e <span class=\"kw\">in<\/span> <span class=\"bi\">self<\/span>.bitacora <span class=\"kw\">if<\/span> <span class=\"bi\">self<\/span>.uf.encontrar(e.a) == raiz]"], "notas": [{"a": 163, "b": 168, "t": "Contadores", "d": "pares_evaluados y similitudes son la vara con la que se comparan los métodos."}, {"a": 170, "b": 174, "t": "Grupos", "d": "Agrupa los registros por la raíz de su union-find."}, {"a": 176, "b": 177, "t": "Partición", "d": "Dos métodos dan el mismo resultado si sus particiones son iguales."}, {"a": 179, "b": 183, "t": "Cola de revisión", "d": "Grupos que mezclan documentos distintos por encadenamiento: van a una persona."}, {"a": 185, "b": 187, "t": "Explicar un cliente", "d": "Devuelve la evidencia de todas las uniones de su grupo."}]}, {"id": "lineabase", "g": "Medición", "nombre": "Cronómetro y línea base", "archivo": "src/proyecto/medicion.py", "ini": 34, "fin": 71, "resumen": "Corre los tres métodos sobre los mismos datos y comprueba que coinciden.", "lineas": ["<span class=\"kw\">def<\/span> <span class=\"fn\">cronometrar<\/span>(funcion, *args, **kwargs):", "    inicio = time.perf_counter()", "    resultado = funcion(*args, **kwargs)", "    <span class=\"kw\">return<\/span> resultado, time.perf_counter() - inicio", "", "", "<span class=\"kw\">def<\/span> <span class=\"fn\">entidades<\/span>(registros):", "    <span class=\"kw\">return<\/span> {r[<span class=\"st\">\"<\/span><span class=\"st\">id<\/span><span class=\"st\">\"<\/span>]: r[<span class=\"st\">\"<\/span><span class=\"st\">entidad<\/span><span class=\"st\">\"<\/span>] <span class=\"kw\">for<\/span> r <span class=\"kw\">in<\/span> registros}", "", "", "<span class=\"kw\">def<\/span> <span class=\"fn\">comparar_linea_base<\/span>(tamanos=(<span class=\"nu\">250<\/span>, <span class=\"nu\">500<\/span>, <span class=\"nu\">1_000<\/span>, <span class=\"nu\">1_500<\/span>)):", "    filas = []", "    <span class=\"kw\">for<\/span> n <span class=\"kw\">in<\/span> tamanos:", "        regs = generar_clientes(n)", "        base, t_base = cronometrar(deduplicar_todos_los_pares, regs)", "        corto, t_corto = cronometrar(", "            deduplicar_todos_los_pares, regs, cortocircuito=<span class=\"co\">True<\/span>", "        )", "        bloq, t_bloq = cronometrar(deduplicar_por_bloques, regs)", "        filas.append(", "            {", "                <span class=\"st\">\"<\/span><span class=\"st\">n<\/span><span class=\"st\">\"<\/span>: n,", "                <span class=\"st\">\"<\/span><span class=\"st\">base_s<\/span><span class=\"st\">\"<\/span>: t_base,", "                <span class=\"st\">\"<\/span><span class=\"st\">base_pares<\/span><span class=\"st\">\"<\/span>: base.pares_evaluados,", "                <span class=\"st\">\"<\/span><span class=\"st\">base_similitudes<\/span><span class=\"st\">\"<\/span>: base.similitudes,", "                <span class=\"st\">\"<\/span><span class=\"st\">corto_s<\/span><span class=\"st\">\"<\/span>: t_corto,", "                <span class=\"st\">\"<\/span><span class=\"st\">corto_pares<\/span><span class=\"st\">\"<\/span>: corto.pares_evaluados,", "                <span class=\"st\">\"<\/span><span class=\"st\">corto_similitudes<\/span><span class=\"st\">\"<\/span>: corto.similitudes,", "                <span class=\"st\">\"<\/span><span class=\"st\">bloques_s<\/span><span class=\"st\">\"<\/span>: t_bloq,", "                <span class=\"st\">\"<\/span><span class=\"st\">bloques_pares<\/span><span class=\"st\">\"<\/span>: bloq.pares_evaluados,", "                <span class=\"st\">\"<\/span><span class=\"st\">bloques_similitudes<\/span><span class=\"st\">\"<\/span>: bloq.similitudes,", "                <span class=\"st\">\"<\/span><span class=\"st\">misma_particion<\/span><span class=\"st\">\"<\/span>: base.particion()", "                == corto.particion()", "                == bloq.particion(),", "            }", "        )", "        <span class=\"bi\">print<\/span>(<span class=\"st\">f<\/span><span class=\"st\">\"<\/span><span class=\"st\">línea base n=<\/span><span class=\"st\">{<\/span>n<span class=\"st\">}<\/span><span class=\"st\">: <\/span><span class=\"st\">{<\/span>t_base<span class=\"st\">:<\/span><span class=\"st\">.2f<\/span><span class=\"st\">}<\/span><span class=\"st\">s · <\/span><span class=\"st\">{<\/span>t_corto<span class=\"st\">:<\/span><span class=\"st\">.2f<\/span><span class=\"st\">}<\/span><span class=\"st\">s · <\/span><span class=\"st\">{<\/span>t_bloq<span class=\"st\">:<\/span><span class=\"st\">.3f<\/span><span class=\"st\">}<\/span><span class=\"st\">s<\/span><span class=\"st\">\"<\/span>)", "    <span class=\"kw\">return<\/span> filas"], "notas": [{"a": 34, "b": 37, "t": "Cronómetro", "d": "perf_counter: reloj de alta resolución que mide solo la llamada."}, {"a": 47, "b": 47, "t": "Mismos datos", "d": "Datos sintéticos con semilla fija: los tres métodos reciben los mismos registros."}, {"a": 48, "b": 52, "t": "Tres métodos", "d": "Todos los pares, con cortocircuito y por bloques, de 250 a 1.500 registros."}, {"a": 65, "b": 67, "t": "Mismo resultado", "d": "Comprueba que los tres dan la misma partición: coincidió en los cuatro tamaños."}]}, {"id": "extrapolar", "g": "Medición", "nombre": "Extrapolar, incremental y memoria", "archivo": "src/proyecto/medicion.py", "ini": 98, "fin": 135, "resumen": "De dónde salen las 48 h, los 68 ms del lote diario y los 85 MB de memoria.", "lineas": ["<span class=\"kw\">def<\/span> <span class=\"fn\">extrapolar<\/span>(linea_base, n=N_BASE):", "    ultima = linea_base[-<span class=\"nu\">1<\/span>]", "    us_base = ultima[<span class=\"st\">\"<\/span><span class=\"st\">base_s<\/span><span class=\"st\">\"<\/span>] / ultima[<span class=\"st\">\"<\/span><span class=\"st\">base_pares<\/span><span class=\"st\">\"<\/span>] * <span class=\"nu\">1e6<\/span>", "    us_corto = ultima[<span class=\"st\">\"<\/span><span class=\"st\">corto_s<\/span><span class=\"st\">\"<\/span>] / ultima[<span class=\"st\">\"<\/span><span class=\"st\">corto_pares<\/span><span class=\"st\">\"<\/span>] * <span class=\"nu\">1e6<\/span>", "    pares = n * (n - <span class=\"nu\">1<\/span>) // <span class=\"nu\">2<\/span>", "    <span class=\"kw\">return<\/span> {", "        <span class=\"st\">\"<\/span><span class=\"st\">n<\/span><span class=\"st\">\"<\/span>: n,", "        <span class=\"st\">\"<\/span><span class=\"st\">pares<\/span><span class=\"st\">\"<\/span>: pares,", "        <span class=\"st\">\"<\/span><span class=\"st\">us_por_par_base<\/span><span class=\"st\">\"<\/span>: us_base,", "        <span class=\"st\">\"<\/span><span class=\"st\">us_por_par_corto<\/span><span class=\"st\">\"<\/span>: us_corto,", "        <span class=\"st\">\"<\/span><span class=\"st\">horas_base<\/span><span class=\"st\">\"<\/span>: pares * us_base / <span class=\"nu\">1e6<\/span> / <span class=\"nu\">3600<\/span>,", "        <span class=\"st\">\"<\/span><span class=\"st\">horas_corto<\/span><span class=\"st\">\"<\/span>: pares * us_corto / <span class=\"nu\">1e6<\/span> / <span class=\"nu\">3600<\/span>,", "    }", "", "", "<span class=\"kw\">def<\/span> <span class=\"fn\">medir_incremental<\/span>(n=N_BASE, nuevos=NUEVOS_POR_DIA):", "    regs = generar_clientes(n)", "    indice = IndiceClientes()", "    indice.agregar_lote(regs[:-nuevos])", "    _, t_inc = cronometrar(indice.agregar_lote, regs[-nuevos:])", "    completo, t_total = cronometrar(deduplicar_por_bloques, regs)", "    <span class=\"kw\">return<\/span> {", "        <span class=\"st\">\"<\/span><span class=\"st\">base<\/span><span class=\"st\">\"<\/span>: n - nuevos,", "        <span class=\"st\">\"<\/span><span class=\"st\">nuevos<\/span><span class=\"st\">\"<\/span>: nuevos,", "        <span class=\"st\">\"<\/span><span class=\"st\">incremental_s<\/span><span class=\"st\">\"<\/span>: t_inc,", "        <span class=\"st\">\"<\/span><span class=\"st\">reproceso_s<\/span><span class=\"st\">\"<\/span>: t_total,", "        <span class=\"st\">\"<\/span><span class=\"st\">misma_particion<\/span><span class=\"st\">\"<\/span>: indice.res.particion() == completo.particion(),", "        <span class=\"st\">\"<\/span><span class=\"st\">us_por_registro_nuevo<\/span><span class=\"st\">\"<\/span>: t_inc / nuevos * <span class=\"nu\">1e6<\/span>,", "    }", "", "", "<span class=\"kw\">def<\/span> <span class=\"fn\">medir_memoria<\/span>(n=N_BASE):", "    regs = generar_clientes(n)", "    tracemalloc.start()", "    deduplicar_por_bloques(regs)", "    _, pico = tracemalloc.get_traced_memory()", "    tracemalloc.stop()", "    <span class=\"kw\">return<\/span> {<span class=\"st\">\"<\/span><span class=\"st\">n<\/span><span class=\"st\">\"<\/span>: n, <span class=\"st\">\"<\/span><span class=\"st\">pico_mb<\/span><span class=\"st\">\"<\/span>: pico / <span class=\"nu\">2<\/span>**<span class=\"nu\">20<\/span>, <span class=\"st\">\"<\/span><span class=\"st\">bytes_por_registro<\/span><span class=\"st\">\"<\/span>: pico / n}"], "notas": [{"a": 98, "b": 101, "t": "Costo por par", "d": "Tiempo por par medido con 1.500 registros: 23,9 µs con similitud y 0,30 µs con cortocircuito."}, {"a": 108, "b": 109, "t": "Extrapolación", "d": "Pares de 120.000 × costo por par: ≈ 47,8 h y ≈ 36 min."}, {"a": 113, "b": 118, "t": "Lote diario", "d": "Indexa 118.500, cronometra solo los 1.500 nuevos (68 ms) y lo compara con reprocesar todo (3,8 s)."}, {"a": 129, "b": 135, "t": "Memoria pico", "d": "tracemalloc registra el pico: 85 MB para 120.000 registros."}]}, {"id": "hallazgos", "g": "Medición", "nombre": "Comodín y revisión", "archivo": "src/proyecto/medicion.py", "ini": 144, "fin": 170, "resumen": "Las cifras del comodín, la cola de revisión y el ejemplo explicado.", "lineas": ["<span class=\"kw\">def<\/span> <span class=\"fn\">comodines<\/span>(regs):", "    crudos = Counter(solo_digitos(r[<span class=\"st\">\"<\/span><span class=\"st\">telefono<\/span><span class=\"st\">\"<\/span>])[-<span class=\"nu\">10<\/span>:] <span class=\"kw\">for<\/span> r <span class=\"kw\">in<\/span> regs <span class=\"kw\">if<\/span> r[<span class=\"st\">\"<\/span><span class=\"st\">telefono<\/span><span class=\"st\">\"<\/span>])", "    clave, k = crudos.most_common(<span class=\"nu\">1<\/span>)[<span class=\"nu\">0<\/span>]", "    <span class=\"kw\">return<\/span> {<span class=\"st\">\"<\/span><span class=\"st\">telefono<\/span><span class=\"st\">\"<\/span>: clave, <span class=\"st\">\"<\/span><span class=\"st\">registros<\/span><span class=\"st\">\"<\/span>: k, <span class=\"st\">\"<\/span><span class=\"st\">pares_evitados<\/span><span class=\"st\">\"<\/span>: k * (k - <span class=\"nu\">1<\/span>) // <span class=\"nu\">2<\/span>}", "", "", "<span class=\"kw\">def<\/span> <span class=\"fn\">revision<\/span>(res, ent):", "    grupos = res.en_revision()", "    <span class=\"kw\">return<\/span> {", "        <span class=\"st\">\"<\/span><span class=\"st\">grupos<\/span><span class=\"st\">\"<\/span>: <span class=\"bi\">len<\/span>(grupos),", "        <span class=\"st\">\"<\/span><span class=\"st\">registros<\/span><span class=\"st\">\"<\/span>: <span class=\"bi\">sum<\/span>(<span class=\"bi\">map<\/span>(<span class=\"bi\">len<\/span>, grupos)),", "        <span class=\"st\">\"<\/span><span class=\"st\">mezclas_reales<\/span><span class=\"st\">\"<\/span>: <span class=\"bi\">sum<\/span>(<span class=\"nu\">1<\/span> <span class=\"kw\">for<\/span> g <span class=\"kw\">in<\/span> grupos <span class=\"kw\">if<\/span> <span class=\"bi\">len<\/span>({ent[x] <span class=\"kw\">for<\/span> x <span class=\"kw\">in<\/span> g}) &gt; <span class=\"nu\">1<\/span>),", "        <span class=\"st\">\"<\/span><span class=\"st\">total_grupos<\/span><span class=\"st\">\"<\/span>: <span class=\"bi\">len<\/span>(res.grupos()),", "    }", "", "", "<span class=\"kw\">def<\/span> <span class=\"fn\">ejemplo_explicado<\/span>(res):", "    <span class=\"kw\">for<\/span> grupo <span class=\"kw\">in<\/span> res.grupos():", "        evidencias = res.explicar(grupo[<span class=\"nu\">0<\/span>])", "        <span class=\"kw\">if<\/span> <span class=\"bi\">len<\/span>(grupo) &gt;= <span class=\"nu\">3<\/span> <span class=\"kw\">and<\/span> <span class=\"bi\">len<\/span>({e.regla <span class=\"kw\">for<\/span> e <span class=\"kw\">in<\/span> evidencias}) &gt;= <span class=\"nu\">2<\/span>:", "            <span class=\"kw\">return<\/span> {", "                <span class=\"st\">\"<\/span><span class=\"st\">grupo<\/span><span class=\"st\">\"<\/span>: grupo,", "                <span class=\"st\">\"<\/span><span class=\"st\">tecnica<\/span><span class=\"st\">\"<\/span>: [e.tecnica() <span class=\"kw\">for<\/span> e <span class=\"kw\">in<\/span> evidencias],", "                <span class=\"st\">\"<\/span><span class=\"st\">usuario<\/span><span class=\"st\">\"<\/span>: [e.usuario() <span class=\"kw\">for<\/span> e <span class=\"kw\">in<\/span> evidencias],", "                <span class=\"st\">\"<\/span><span class=\"st\">auditoria<\/span><span class=\"st\">\"<\/span>: [e.fila(<span class=\"st\">\"<\/span><span class=\"st\">2026-12-08<\/span><span class=\"st\">\"<\/span>) <span class=\"kw\">for<\/span> e <span class=\"kw\">in<\/span> evidencias],", "            }", "    <span class=\"kw\">return<\/span> {}"], "notas": [{"a": 144, "b": 147, "t": "El comodín", "d": "El teléfono crudo más repetido: 3000000000 en 1.227 registros, 752.151 pares evitados."}, {"a": 150, "b": 156, "t": "Cola de revisión", "d": "767 grupos en revisión; 18 de ellos mezclaban personas reales."}, {"a": 160, "b": 163, "t": "Ejemplo explicado", "d": "Busca el primer grupo de 3 o más registros unido por 2 reglas distintas."}]}, {"id": "sql", "g": "Medición", "nombre": "Bloques en SQL", "archivo": "sql/pares_candidatos.sql", "ini": 1, "fin": 25, "resumen": "La misma cuenta de cajones, en DuckDB: cuántos pares genera cada regla.", "lineas": ["<span class=\"cm\">-- Tamaño de los bloques por regla y pares candidatos que genera cada uno.<\/span>", "<span class=\"cm\">-- Espera una tabla o vista `clientes` con las claves ya normalizadas.<\/span>", "<span class=\"kw\">WITH<\/span> claves <span class=\"kw\">AS<\/span> (", "    <span class=\"kw\">SELECT<\/span> <span class=\"st\">'R1'<\/span> <span class=\"kw\">AS<\/span> regla, documento <span class=\"kw\">AS<\/span> clave <span class=\"kw\">FROM<\/span> clientes <span class=\"kw\">WHERE<\/span> documento &lt;&gt; <span class=\"st\">''<\/span>", "    <span class=\"kw\">UNION<\/span> <span class=\"kw\">ALL<\/span>", "    <span class=\"kw\">SELECT<\/span> <span class=\"st\">'R2'<\/span>, correo <span class=\"kw\">FROM<\/span> clientes <span class=\"kw\">WHERE<\/span> correo &lt;&gt; <span class=\"st\">''<\/span>", "    <span class=\"kw\">UNION<\/span> <span class=\"kw\">ALL<\/span>", "    <span class=\"kw\">SELECT<\/span> <span class=\"st\">'R3'<\/span>, telefono <span class=\"kw\">FROM<\/span> clientes <span class=\"kw\">WHERE<\/span> telefono &lt;&gt; <span class=\"st\">''<\/span>", "    <span class=\"kw\">UNION<\/span> <span class=\"kw\">ALL<\/span>", "    <span class=\"kw\">SELECT<\/span> <span class=\"st\">'R4'<\/span>, nacimiento <span class=\"kw\">FROM<\/span> clientes <span class=\"kw\">WHERE<\/span> nacimiento &lt;&gt; <span class=\"st\">''<\/span>", "),", "bloques <span class=\"kw\">AS<\/span> (", "    <span class=\"kw\">SELECT<\/span> regla, clave, <span class=\"kw\">COUNT<\/span>(*) <span class=\"kw\">AS<\/span> k", "    <span class=\"kw\">FROM<\/span> claves", "    <span class=\"kw\">GROUP<\/span> <span class=\"kw\">BY<\/span> regla, clave", ")", "<span class=\"kw\">SELECT<\/span>", "    regla,", "    <span class=\"kw\">COUNT<\/span>(*) <span class=\"kw\">AS<\/span> bloques,", "    <span class=\"kw\">SUM<\/span>(k) <span class=\"kw\">AS<\/span> registros,", "    <span class=\"kw\">MAX<\/span>(k) <span class=\"kw\">AS<\/span> bloque_max,", "    <span class=\"kw\">SUM<\/span>(k * (k - <span class=\"nu\">1<\/span>) // <span class=\"nu\">2<\/span>) <span class=\"kw\">AS<\/span> pares_candidatos", "<span class=\"kw\">FROM<\/span> bloques", "<span class=\"kw\">GROUP<\/span> <span class=\"kw\">BY<\/span> regla", "<span class=\"kw\">ORDER<\/span> <span class=\"kw\">BY<\/span> regla;"], "notas": [{"a": 3, "b": 10, "t": "Una fila por clave", "d": "Apila las claves de las cuatro reglas en una sola tabla (regla, clave)."}, {"a": 12, "b": 15, "t": "Tamaño de cada cajón", "d": "Cuenta k registros por clave: el tamaño del cajón."}, {"a": 22, "b": 22, "t": "Pares candidatos", "d": "Un cajón de k fichas genera k(k−1)/2 pares. R4 aporta 344.840 de 407.919."}]}, {"id": "pruebas", "g": "Pruebas", "nombre": "Pruebas con pytest", "archivo": "tests/test_deduplicacion.py", "ini": 45, "fin": 83, "resumen": "Las garantías, escritas como pruebas: 15 pasan en el proyecto.", "lineas": ["<span class=\"kw\">def<\/span> <span class=\"fn\">test_reglas_y_vetos<\/span>():", "    regs = [", "        cliente(<span class=\"st\">\"<\/span><span class=\"st\">a<\/span><span class=\"st\">\"<\/span>, <span class=\"st\">\"<\/span><span class=\"st\">Ana María Díaz<\/span><span class=\"st\">\"<\/span>, documento=<span class=\"st\">\"<\/span><span class=\"st\">52.111.222<\/span><span class=\"st\">\"<\/span>, telefono=<span class=\"st\">\"<\/span><span class=\"st\">3105550101<\/span><span class=\"st\">\"<\/span>),", "        cliente(<span class=\"st\">\"<\/span><span class=\"st\">b<\/span><span class=\"st\">\"<\/span>, <span class=\"st\">\"<\/span><span class=\"st\">ANA MARIA DIAZ<\/span><span class=\"st\">\"<\/span>, documento=<span class=\"st\">\"<\/span><span class=\"st\">52111222<\/span><span class=\"st\">\"<\/span>),", "        cliente(<span class=\"st\">\"<\/span><span class=\"st\">c<\/span><span class=\"st\">\"<\/span>, <span class=\"st\">\"<\/span><span class=\"st\">Diaz Ana Maria<\/span><span class=\"st\">\"<\/span>, telefono=<span class=\"st\">\"<\/span><span class=\"st\">+57 310 555 0101<\/span><span class=\"st\">\"<\/span>),", "        cliente(<span class=\"st\">\"<\/span><span class=\"st\">d<\/span><span class=\"st\">\"<\/span>, <span class=\"st\">\"<\/span><span class=\"st\">Ana Mario Díaz<\/span><span class=\"st\">\"<\/span>, documento=<span class=\"st\">\"<\/span><span class=\"st\">79999888<\/span><span class=\"st\">\"<\/span>, telefono=<span class=\"st\">\"<\/span><span class=\"st\">3105550101<\/span><span class=\"st\">\"<\/span>),", "    ]", "    res = deduplicar_por_bloques(regs[:<span class=\"nu\">3<\/span>] + [regs[<span class=\"nu\">3<\/span>] | {<span class=\"st\">\"<\/span><span class=\"st\">telefono<\/span><span class=\"st\">\"<\/span>: <span class=\"st\">\"<\/span><span class=\"st\">\"<\/span>}])", "    <span class=\"kw\">assert<\/span> res.particion() == {<span class=\"bi\">frozenset<\/span>(<span class=\"st\">\"<\/span><span class=\"st\">abc<\/span><span class=\"st\">\"<\/span>), <span class=\"bi\">frozenset<\/span>(<span class=\"st\">\"<\/span><span class=\"st\">d<\/span><span class=\"st\">\"<\/span>)}", "    <span class=\"kw\">assert<\/span> {e.regla <span class=\"kw\">for<\/span> e <span class=\"kw\">in<\/span> res.explicar(<span class=\"st\">\"<\/span><span class=\"st\">a<\/span><span class=\"st\">\"<\/span>)} == {<span class=\"st\">\"<\/span><span class=\"st\">R1<\/span><span class=\"st\">\"<\/span>, <span class=\"st\">\"<\/span><span class=\"st\">R3<\/span><span class=\"st\">\"<\/span>}", "    <span class=\"kw\">assert<\/span> res.en_revision() == []", "", "", "<span class=\"kw\">def<\/span> <span class=\"fn\">test_encadenamiento_queda_en_revision<\/span>():", "    regs = [", "        cliente(<span class=\"st\">\"<\/span><span class=\"st\">a<\/span><span class=\"st\">\"<\/span>, <span class=\"st\">\"<\/span><span class=\"st\">Ana María Díaz<\/span><span class=\"st\">\"<\/span>, documento=<span class=\"st\">\"<\/span><span class=\"st\">52111222<\/span><span class=\"st\">\"<\/span>, telefono=<span class=\"st\">\"<\/span><span class=\"st\">3105550101<\/span><span class=\"st\">\"<\/span>),", "        cliente(<span class=\"st\">\"<\/span><span class=\"st\">c<\/span><span class=\"st\">\"<\/span>, <span class=\"st\">\"<\/span><span class=\"st\">Diaz Ana Maria<\/span><span class=\"st\">\"<\/span>, telefono=<span class=\"st\">\"<\/span><span class=\"st\">3105550101<\/span><span class=\"st\">\"<\/span>),", "        cliente(<span class=\"st\">\"<\/span><span class=\"st\">d<\/span><span class=\"st\">\"<\/span>, <span class=\"st\">\"<\/span><span class=\"st\">Ana Mario Díaz<\/span><span class=\"st\">\"<\/span>, documento=<span class=\"st\">\"<\/span><span class=\"st\">79999888<\/span><span class=\"st\">\"<\/span>, telefono=<span class=\"st\">\"<\/span><span class=\"st\">3105550101<\/span><span class=\"st\">\"<\/span>),", "    ]", "    res = deduplicar_por_bloques(regs)", "    <span class=\"kw\">assert<\/span> (<span class=\"st\">\"<\/span><span class=\"st\">a<\/span><span class=\"st\">\"<\/span>, <span class=\"st\">\"<\/span><span class=\"st\">d<\/span><span class=\"st\">\"<\/span>, <span class=\"st\">\"<\/span><span class=\"st\">R3<\/span><span class=\"st\">\"<\/span>) <span class=\"kw\">not<\/span> <span class=\"kw\">in<\/span> {(e.a, e.b, e.regla) <span class=\"kw\">for<\/span> e <span class=\"kw\">in<\/span> res.bitacora}", "    <span class=\"kw\">assert<\/span> res.en_revision() == [[<span class=\"st\">\"<\/span><span class=\"st\">a<\/span><span class=\"st\">\"<\/span>, <span class=\"st\">\"<\/span><span class=\"st\">c<\/span><span class=\"st\">\"<\/span>, <span class=\"st\">\"<\/span><span class=\"st\">d<\/span><span class=\"st\">\"<\/span>]]", "", "", "<span class=\"dc\">@pytest<\/span>.mark.parametrize(<span class=\"st\">\"<\/span><span class=\"st\">cortocircuito<\/span><span class=\"st\">\"<\/span>, [<span class=\"co\">False<\/span>, <span class=\"co\">True<\/span>])", "<span class=\"kw\">def<\/span> <span class=\"fn\">test_bloques_equivalen_a_todos_los_pares<\/span>(cortocircuito):", "    regs = generar_clientes(<span class=\"nu\">300<\/span>, semilla=<span class=\"nu\">3<\/span>)", "    base = deduplicar_todos_los_pares(regs, cortocircuito=cortocircuito)", "    bloques = deduplicar_por_bloques(regs)", "    <span class=\"kw\">assert<\/span> base.particion() == bloques.particion()", "    <span class=\"kw\">assert<\/span> bloques.pares_evaluados &lt; base.pares_evaluados / <span class=\"nu\">50<\/span>", "", "", "<span class=\"kw\">def<\/span> <span class=\"fn\">test_incremental_equivale_a_reprocesar<\/span>():", "    regs = generar_clientes(<span class=\"nu\">2_000<\/span>, semilla=<span class=\"nu\">5<\/span>)", "    indice = IndiceClientes()", "    indice.agregar_lote(regs[:<span class=\"nu\">1_800<\/span>])", "    indice.agregar_lote(regs[<span class=\"nu\">1_800<\/span>:])", "    <span class=\"kw\">assert<\/span> indice.res.particion() == deduplicar_por_bloques(regs).particion()"], "notas": [{"a": 45, "b": 55, "t": "Reglas y vetos", "d": "a, b y c son la misma persona (R1 y R3); d tiene otro documento y queda aparte."}, {"a": 58, "b": 66, "t": "Encadenamiento", "d": "Un registro sin documento puede unir dos documentos distintos: el grupo debe ir a revisión."}, {"a": 69, "b": 75, "t": "Mismo resultado", "d": "Bloques y todos los pares dan la misma partición con al menos 50 veces menos pares."}, {"a": 78, "b": 83, "t": "Incremental = reproceso", "d": "Agregar 200 registros a un índice de 1.800 da lo mismo que procesar los 2.000 juntos."}]}];
+const $ = id => document.getElementById(id);
+const fmt = (x, d = 0) => Number(x).toLocaleString('es-CO', {minimumFractionDigits: d, maximumFractionDigits: d});
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const COL = {R1: '#2f6bff', R2: '#8b5cf6', R3: '#0fb5a6', R4: '#f5a524'};
+const NOMBRE_REGLA = {R1: 'mismo documento', R2: 'mismo correo', R3: 'mismo teléfono y nombre ≥ 0,80', R4: 'misma fecha de nacimiento y nombre ≥ 0,88'};
+const PALETA = ['#ff6b6b', '#4dabf7', '#ffd43b', '#51cf66', '#cc5de8', '#ff922b', '#22b8cf', '#f06595', '#94d82d', '#845ef7', '#fcc419', '#20c997', '#ff8787', '#74c0fc', '#e599f7', '#ffa94d', '#63e6be', '#a9e34b'];
+const TURN = '<span class="turn"><svg viewBox="0 0 16 16"><path d="M2 8a6 6 0 0 1 10.5-4M14 8a6 6 0 0 1-10.5 4M12 1v3.2H8.8M4 15v-3.2h3.2"/></svg>Toca para voltear</span>';
+const ICON = {
+  mision: '<path d="M5 21V4h11l-2 4 2 4H5"/>',
+  problema: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  truco: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M5 12h14M10 7.5h4M10 16.5h4"/>',
+  arena: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z"/>',
+  record: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/>',
+  escala: '<path d="M4 20h16M6 15v5M11 10v10M16 5v15"/>',
+  porque: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
+  jefe: '<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/>',
+  codigo: '<path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/>',
+  creditos: '<path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h10"/>',
+  datos: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 10h16M9 10v9"/>',
+  rayo: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>',
+  lupa: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>'
+};
+const svgI = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
+
+/* ---------- motor del juego ---------- */
+const NIV = [
+  ['mision', 'Misión', 8, 'Voltea las 8 cartas del plan.'],
+  ['problema', 'Problema', 2, 'Responde la pregunta y mueve el control.'],
+  ['truco', 'El truco', 9, 'Recorre las 5 estaciones y voltea las 4 reglas.'],
+  ['arena', 'Arena', 3, 'Prueba los dos métodos y toca un grupo.'],
+  ['record', 'Récord', 3, 'Abre los 3 potenciadores.'],
+  ['escala', 'Escala', 3, 'Explora las 3 pestañas.'],
+  ['porque', '¿Por qué?', 3, 'Mira la unión con los 3 lentes.'],
+  ['jefe', 'Jefe final', 4, 'Voltea los 4 riesgos.'],
+  ['codigo', 'Código', 3, 'Abre 3 fragmentos de código.'],
+  ['creditos', 'Créditos', 0, '']
+];
+const CON_ESTRELLA = NIV.filter(v => v[2]);
+let hechos = {}, actual = 'mision', vistos = new Set();
+const guardar = () => { try { localStorage.setItem('act12-juego', JSON.stringify({hechos})); } catch (e) {} };
+const lleno = id => { const v = NIV.find(x => x[0] === id); return v[2] && (hechos[id] || []).length >= v[2]; };
+$('track').innerHTML = NIV.map(([id, t]) => `<button class="nd" data-id="${id}"><span class="c">${svgI(id)}</span>${t}</button>`).join('');
+$('stars').innerHTML = CON_ESTRELLA.map(() => '<i>★</i>').join('');
+function pintarProgreso() {
+  const n = CON_ESTRELLA.filter(v => lleno(v[0])).length;
+  $('stars').querySelectorAll('i').forEach((s, k) => s.classList.toggle('on', lleno(CON_ESTRELLA[k][0])));
+  $('progTxt').textContent = `${n} de ${CON_ESTRELLA.length} estrellas`;
+  document.querySelectorAll('.nd').forEach(b => b.classList.toggle('ok', lleno(b.dataset.id)));
+  NIV.forEach(([id, , need, txt]) => {
+    const o = document.querySelector(`#${id} .obj`); if (!o) return;
+    const h = Math.min((hechos[id] || []).length, need), ok = h >= need;
+    o.classList.toggle('done', ok);
+    o.innerHTML = `<b>${ok ? '★ Nivel completado' : 'Objetivo'}</b>${txt}<div class="pips">${Array.from({length: need}, (_, k) => `<i class="${k < h ? 'on' : ''}"></i>`).join('')}</div>`;
+  });
+  $('final').textContent = n === CON_ESTRELLA.length ? '¡Misión cumplida! Conseguiste las 9 estrellas.' : `Llevas ${n} de 9 estrellas. Puedes volver a cualquier nivel desde el mapa.`;
+}
+let tToast = 0;
+function toast(t) { if (document.body.classList.contains('captura')) return; const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(tToast); tToast = setTimeout(() => e.classList.remove('on'), 2400); }
+function marcar(id, spot) {
+  const l = hechos[id] || (hechos[id] = []);
+  if (l.includes(spot)) return;
+  const antes = lleno(id); l.push(spot); guardar(); pintarProgreso();
+  if (!antes && lleno(id)) toast(`★ Nivel completado: ${NIV.find(v => v[0] === id)[1]}`);
+}
+const alEntrar = {};
+function ir(id, desplazar) {
+  if (!NIV.some(v => v[0] === id)) id = 'mision';
+  actual = id;
+  NIV.forEach(([k]) => { $(k).hidden = k !== id; });
+  document.querySelectorAll('.nd').forEach(b => { if (b.dataset.id === id) { b.setAttribute('aria-current', 'step'); b.scrollIntoView({block: 'nearest', inline: 'center'}); } else b.removeAttribute('aria-current'); });
+  const i = NIV.findIndex(v => v[0] === id);
+  $('prev').style.visibility = i ? 'visible' : 'hidden';
+  $('next').style.visibility = i < NIV.length - 1 ? 'visible' : 'hidden';
+  if (i < NIV.length - 1) $('next').textContent = `${NIV[i + 1][1]} →`;
+  if (i) $('prev').textContent = `← ${NIV[i - 1][1]}`;
+  if (location.hash.slice(1) !== id) history.replaceState(null, '', '#' + id);
+  if (alEntrar[id]) alEntrar[id]();
+  if (desplazar) { const m = document.querySelector('.map'); window.scrollTo({top: Math.max(0, m.offsetTop - (innerWidth >= 900 ? 0 : 8)), behavior: 'instant'}); }
+}
+const paso1 = d => { const i = NIV.findIndex(v => v[0] === actual) + d; if (i >= 0 && i < NIV.length) ir(NIV[i][0], true); };
+$('track').addEventListener('click', e => { const b = e.target.closest('.nd'); if (b) ir(b.dataset.id, true); });
+$('prev').addEventListener('click', () => paso1(-1));
+$('next').addEventListener('click', () => paso1(1));
+addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h && h !== actual) ir(h); });
+document.addEventListener('click', e => {
+  const f = e.target.closest('.flip'); if (!f) return;
+  f.setAttribute('aria-pressed', f.getAttribute('aria-pressed') !== 'true');
+  marcar(f.dataset.lv, f.dataset.spot);
+});
+const flip = (lv, spot, front, back, c) => `<button class="flip" data-lv="${lv}" data-spot="${spot}" aria-pressed="false" style="${c ? '--c:' + c : ''}"><span class="in"><span class="f">${front}${TURN}</span><span class="b">${back}</span></span></button>`;
+
+/* ---------- nivel 1: misión ---------- */
+const CARTAS = [
+  ['datos', 'Proceso', 'Deduplicación nocturna', 'La tabla maestra de clientes que alimenta la <b>recomendación de productos</b> y la <b>segmentación de campañas</b>.'],
+  ['rayo', 'Entrada → salida', '5 datos → 1 ID por persona', 'Entran nombre, documento, correo, teléfono y nacimiento. Sale <b>un identificador por persona</b>, sus grupos y la evidencia de cada unión.'],
+  ['problema', 'Problema actual', 'O(n²): ≈ 48 h', 'Compara todos los pares. Comodines y teléfonos familiares crean <b>uniones falsas</b> y no queda razón escrita.'],
+  ['truco', 'Estrategia', 'Cajones + union-find', 'Normalizar una vez → indexar por regla en diccionarios hash → comparar <b>solo dentro del cajón</b> → unir → agregar lo nuevo sin reprocesar.'],
+  ['record', 'Eficiencia', 'Pares, segundos y MB', 'Pares evaluados, similitudes calculadas, segundos por lote y memoria pico, <b>frente al proceso actual</b> con las mismas reglas.'],
+  ['escala', 'Escalabilidad', 'Crecer sin explotar', 'Costo según n, tamaño de los cajones, <b>costo por registro nuevo</b> y posibilidad de repartir cajones entre procesos.'],
+  ['porque', 'Explicabilidad', 'Una razón por unión', 'Regla, clave enmascarada, puntaje y versión. Una <b>frase para la persona usuaria</b>, una bitácora y una cola de revisión para auditoría.'],
+  ['lupa', 'Supuestos', '120.000 clientes · 4 h', '<b>120.000</b> registros de 3 canales (web, tienda, marketplace) · <b>1.500</b> nuevos al día · ≈ <b>15 %</b> duplicados · ventana de <b>4 h</b> · ≥ 1 GB de memoria.']
+];
+$('deckM').innerHTML = CARTAS.map(([i, k, big, back], n) => flip('mision', 'm' + n, `<span class="ico">${svgI(i)}</span><span class="k">${k}</span><span class="big">${big}</span>`, `<span class="bk">${k}</span><span>${back}</span>`)).join('');
+
+/* ---------- datos y reglas del simulador ---------- */
+const COMODINES = new Set(['sincorreo', 'notiene', 'ninguno', 'correo', 'na', 'no']);
+const PATRON = /^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/;
+const texto = s => (s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().split(/\s+/).filter(Boolean).join(' ');
+const digitos = s => (s || '').replace(/\D/g, '');
+const repetido = d => new Set(d.slice(-7)).size <= 1;
+const nDoc = s => { const d = digitos(s); return d.length >= 6 && !repetido(d) ? d : ''; };
+const nMail = s => { const c = texto(s).replace(/ /g, ''); return PATRON.test(c) && !COMODINES.has(c.split('@')[0]) ? c : ''; };
+const nTel = s => { const d = digitos(s).slice(-10); return d.length === 10 && !repetido(d) ? d : ''; };
+const nNom = s => texto(s).replace(/-/g, ' ').split(' ').filter(Boolean).sort().join(' ');
+const enmascarar = v => v.includes('@') ? v.slice(0, 2) + '•••@' + v.split('@')[1] : v.includes('-') ? '••••' + v.slice(4) : '•'.repeat(Math.max(v.length - 4, 0)) + v.slice(-4);
+function largo(a, b, alo, ahi, blo, bhi) {
+  let mejor = 0, bi = alo, bj = blo, prev = new Map();
+  for (let i = alo; i < ahi; i++) {
+    const cur = new Map();
+    for (let j = blo; j < bhi; j++) if (a[i] === b[j]) {
+      const k = (prev.get(j - 1) || 0) + 1; cur.set(j, k);
+      if (k > mejor) { mejor = k; bi = i - k + 1; bj = j - k + 1; }
+    }
+    prev = cur;
+  }
+  return [bi, bj, mejor];
+}
+function coinc(a, b, alo, ahi, blo, bhi) {
+  const [i, j, k] = largo(a, b, alo, ahi, blo, bhi);
+  return k ? k + coinc(a, b, alo, i, blo, j) + coinc(a, b, i + k, ahi, j + k, bhi) : 0;
+}
+const similitud = (a, b) => a.length + b.length ? 2 * coinc(a, b, 0, a.length, 0, b.length) / (a.length + b.length) : 1;
+const CLIENTES = MUESTRA.map((r, i) => ({i, id: r.id, raw: r, nom: nNom(r.nombre), doc: nDoc(r.documento), mail: nMail(r.correo), tel: nTel(r.telefono), nac: (r.nacimiento || '').trim()}));
+const sinConflicto = (a, b, r) => !(a.doc && b.doc && a.doc !== b.doc) && !(r === 'R3' && a.nac && b.nac && a.nac !== b.nac);
+class UF {
+  constructor() { this.p = new Map(); }
+  add(x) { if (!this.p.has(x)) this.p.set(x, x); }
+  find(x) { while (this.p.get(x) !== x) { this.p.set(x, this.p.get(this.p.get(x))); x = this.p.get(x); } return x; }
+  union(a, b) { const ra = this.find(a), rb = this.find(b); if (ra === rb) return false; this.p.set(rb, ra); return true; }
+}
+function todosLosPares(cs) {
+  const uf = new UF(), log = [], pasos = [];
+  cs.forEach(c => uf.add(c.id));
+  for (let x = 0; x < cs.length; x++) for (let y = x + 1; y < cs.length; y++) {
+    const a = cs[x], b = cs[y], sim = similitud(a.nom, b.nom);
+    let ev = null;
+    if (a.doc && a.doc === b.doc) ev = {r: 'R1', k: a.doc};
+    else if (a.mail && a.mail === b.mail) ev = {r: 'R2', k: a.mail};
+    else for (const [r, ka, kb, u] of [['R3', a.tel, b.tel, .8], ['R4', a.nac, b.nac, .88]])
+      if (!ev && ka && ka === kb && sinConflicto(a, b, r) && sim >= u) ev = {r, k: ka, s: sim};
+    pasos.push({a: a.i, b: b.i, r: ev && ev.r});
+    if (ev && uf.union(a.id, b.id)) log.push({a: a.id, b: b.id, ...ev});
+  }
+  return {uf, log, pasos, pares: pasos.length, sims: pasos.length};
+}
+function porBloques(cs) {
+  const uf = new UF(), log = [], pasos = [], idx = {R1: new Map(), R2: new Map(), R3: new Map(), R4: new Map()};
+  let pares = 0, sims = 0;
+  for (const c of cs) {
+    uf.add(c.id);
+    for (const [r, k] of [['R1', c.doc], ['R2', c.mail], ['R3', c.tel], ['R4', c.nac]]) {
+      if (!k) continue;
+      if (!idx[r].has(k)) idx[r].set(k, []);
+      const bloque = idx[r].get(k);
+      if (r === 'R1' || r === 'R2') {
+        if (bloque.length) { pares++; pasos.push({a: bloque[0].i, b: c.i, r}); if (uf.union(bloque[0].id, c.id)) log.push({a: bloque[0].id, b: c.id, r, k}); }
+      } else {
+        const u = r === 'R3' ? .8 : .88;
+        for (const o of bloque) {
+          pares++;
+          if (uf.find(o.id) === uf.find(c.id)) { pasos.push({a: o.i, b: c.i, r, igual: true}); continue; }
+          if (!sinConflicto(o, c, r)) { pasos.push({a: o.i, b: c.i, r, veto: true}); continue; }
+          const s = similitud(o.nom, c.nom); sims++;
+          pasos.push({a: o.i, b: c.i, r: s >= u ? r : null, cerca: r, s});
+          if (s >= u && uf.union(o.id, c.id)) log.push({a: o.id, b: c.id, r, k, s});
+        }
+      }
+      bloque.push(c);
+    }
+    pasos.push({nuevo: c.i});
+  }
+  return {uf, log, pasos, pares, sims, idx};
+}
+function grupos(res, cs) {
+  const m = new Map();
+  cs.forEach(c => { const r = res.uf.find(c.id); if (!m.has(r)) m.set(r, []); m.get(r).push(c); });
+  return [...m.values()].filter(g => g.length > 1).sort((x, y) => x[0].i - y[0].i);
+}
+const firma = (res, cs) => grupos(res, cs).map(g => g.map(c => c.id).sort().join(',')).sort().join('|');
+
+/* ---------- nivel 4: arena ---------- */
+const stage = $('stage'), desk = $('desk'), cv = $('cv'), ctx = cv.getContext('2d');
+let tocado = false, modo = 'A', n = 48, cs = [], resA, resB, prog = 0, corriendo = false, gsel = -1, nivel = 'U', fichas = [], pos = [], raf = 0;
+function layout() {
+  const W = desk.clientWidth, H = desk.clientHeight; if (W < 10) return;
+  const small = W < 620;
+  stage.classList.toggle('small', small);
+  const cols = Math.min(8, Math.ceil(Math.sqrt(n * W / H * (small ? 1.1 : .9))));
+  const rows = Math.ceil(n / cols);
+  const cw = Math.min(small ? 44 : 118, W / cols * .8), ch = Math.min(small ? 32 : 44, H / rows * .66);
+  desk.style.setProperty('--cw', cw + 'px'); desk.style.setProperty('--ch', ch + 'px');
+  pos = cs.map((c, k) => { const col = k % cols, row = Math.floor(k / cols); return [(col + .5) / cols * W, (row + .5) / rows * H]; });
+  fichas.forEach((f, k) => { f.style.left = pos[k][0] + 'px'; f.style.top = pos[k][1] + 'px'; });
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  pintar();
+}
+function construir() {
+  cs = CLIENTES.slice(0, n);
+  resA = todosLosPares(cs); resB = porBloques(cs);
+  desk.querySelectorAll('.card').forEach(e => e.remove());
+  fichas = cs.map(c => {
+    const d = document.createElement('div');
+    d.className = 'card'; d.tabIndex = 0;
+    const ini = c.raw.nombre.split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+    d.innerHTML = `<span class="gb"></span><div class="nm"></div><div class="ini"></div><div class="dots"><i class="${c.doc ? 'on1' : ''}"></i><i class="${c.mail ? 'on2' : ''}"></i><i class="${c.tel ? 'on3' : ''}"></i><i class="${c.nac ? 'on4' : ''}"></i></div><span class="id"></span>`;
+    d.querySelector('.nm').textContent = c.raw.nombre;
+    d.querySelector('.ini').textContent = ini;
+    d.querySelector('.id').textContent = c.id.replace('C0000', '#');
+    d.title = `${c.raw.nombre} · ${c.id}`;
+    d.addEventListener('click', () => elegirPorFicha(c));
+    d.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); elegirPorFicha(c); } });
+    desk.appendChild(d);
+    return d;
+  });
+  const mA = resA.pares, mB = resB.pares;
+  $('vA').textContent = fmt(mA); $('vB').textContent = fmt(mB);
+  $('bA').style.width = '100%'; $('bB').style.width = Math.max(1.5, mB / mA * 100) + '%';
+  const igual = firma(resA, cs) === firma(resB, cs), ng = grupos(resB, cs).length;
+  $('verdict').textContent = igual ? `✓ Mismo resultado: ${ng} grupos con ambos métodos y ${fmt(mA / Math.max(mB, 1))} veces menos comparaciones.` : 'Los métodos difieren.';
+  gsel = -1;
+  layout(); cajones(); listaGrupos(); explicar();
+  prog = total(); pintar();
+}
+const res = () => modo === 'A' ? resA : resB;
+const total = () => res().pasos.length;
+function pintar() {
+  const W = desk.clientWidth, H = desk.clientHeight;
+  if (W < 10 || pos.length !== fichas.length) return;
+  ctx.clearRect(0, 0, W, H);
+  const r = res(), pasos = r.pasos, hasta = Math.min(prog, pasos.length);
+  let pares = 0, sims = 0;
+  const vistosB = new Set();
+  if (modo === 'A') {
+    ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,77,94,0.22)';
+    ctx.beginPath();
+    for (let k = 0; k < hasta; k++) { const p = pasos[k]; ctx.moveTo(...pos[p.a]); ctx.lineTo(...pos[p.b]); }
+    ctx.stroke();
+    pares = sims = hasta;
+    for (let k = 0; k < hasta; k++) { const p = pasos[k]; if (p.r) { ctx.save(); ctx.strokeStyle = COL[p.r]; ctx.lineWidth = 1.8; curva(pos[p.a], pos[p.b]); ctx.restore(); } }
+  } else {
+    for (let k = 0; k < hasta; k++) {
+      const p = pasos[k];
+      if (p.nuevo !== undefined) { vistosB.add(p.nuevo); continue; }
+      pares++; if (p.s !== undefined) sims++;
+      ctx.save();
+      ctx.strokeStyle = COL[p.r || p.cerca || 'R4']; ctx.globalAlpha = p.r ? .95 : .55; ctx.lineWidth = p.r ? 2.4 : 1.4;
+      if (p.veto || p.igual || !p.r) ctx.setLineDash([4, 4]);
+      if (p.veto) ctx.strokeStyle = 'rgba(255,255,255,.7)';
+      curva(pos[p.a], pos[p.b]); ctx.restore();
+    }
+  }
+  const act = hasta > 0 && hasta < pasos.length ? pasos[hasta - 1] : null;
+  fichas.forEach(f => f.classList.remove('cmp'));
+  if (act && act.a !== undefined) {
+    fichas[act.a].classList.add('cmp'); fichas[act.b].classList.add('cmp');
+    ctx.save(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.shadowColor = '#fff'; ctx.shadowBlur = 10; curva(pos[act.a], pos[act.b]); ctx.restore();
+  }
+  const fin = hasta >= pasos.length;
+  $('hPares').textContent = fmt(pares); $('hSims').textContent = fmt(sims);
+  $('hGrupos').textContent = fin ? fmt(grupos(r, cs).length) : '…';
+  marcarGrupos(fin);
+  if (modo === 'B' && !fin) fichas.forEach((f, k) => f.classList.toggle('dim', !vistosB.has(k) && !(act && act.b === k)));
+  $('play').textContent = corriendo ? 'Pausa' : fin ? 'Repetir' : 'Reproducir';
+}
+function curva(p, q) {
+  const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2 - Math.min(60, Math.hypot(q[0] - p[0], q[1] - p[1]) * .18);
+  ctx.beginPath(); ctx.moveTo(...p); ctx.quadraticCurveTo(mx, my, ...q); ctx.stroke();
+}
+function marcarGrupos(fin) {
+  const gs = grupos(resB, cs), color = new Map();
+  if (fin) gs.forEach((g, k) => g.forEach(c => color.set(c.i, [PALETA[k % PALETA.length], k])));
+  fichas.forEach((f, k) => {
+    const c = color.get(k);
+    f.classList.toggle('grp', !!c);
+    f.classList.toggle('sel', gsel >= 0 && !!c && c[1] === gsel);
+    f.classList.toggle('dim', tocado && gsel >= 0 && (!c || c[1] !== gsel));
+    if (c) { f.style.setProperty('--g', c[0]); f.querySelector('.gb').textContent = 'G' + (c[1] + 1); }
+  });
+}
+function paso() {
+  const t = total(), vel = modo === 'A' ? Math.max(1, Math.ceil(t / 330)) : 1;
+  prog = Math.min(t, prog + vel);
+  pintar();
+  if (prog < t && corriendo) raf = requestAnimationFrame(modo === 'A' ? paso : () => setTimeout(paso, 55));
+  else { corriendo = false; pintar(); }
+}
+function reproducir() {
+  if (corriendo) { corriendo = false; cancelAnimationFrame(raf); pintar(); return; }
+  if (prog >= total()) prog = 0;
+  gsel = -1; corriendo = true; marcar('arena', modo); paso();
+}
+function setModo(m) {
+  modo = m; corriendo = false; cancelAnimationFrame(raf);
+  $('mA').setAttribute('aria-pressed', m === 'A'); $('mB').setAttribute('aria-pressed', m === 'B');
+  marcar('arena', m);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { prog = total(); pintar(); } else { prog = 0; reproducir(); }
+}
+function cajones() {
+  const nombres = {R1: 'R1 · Documento', R2: 'R2 · Correo', R3: 'R3 · Teléfono', R4: 'R4 · Nacimiento'};
+  $('drawers').innerHTML = Object.entries(resB.idx).map(([r, m]) => {
+    const llenos = [...m.entries()].filter(([, v]) => v.length > 1).sort((a, b) => b[1].length - a[1].length);
+    return `<div class="drawer" style="--c:${COL[r]}"><h4>${nombres[r]}</h4><small>${fmt(m.size)} cajones · ${fmt(m.size - llenos.length)} con una ficha</small>${llenos.slice(0, 5).map(([k, v]) => `<div class="key"><span>${esc(enmascarar(k))}</span><em>×${v.length}</em></div>`).join('')}${llenos.length > 5 ? `<small style="margin-top:6px">y ${llenos.length - 5} más</small>` : ''}</div>`;
+  }).join('');
+}
+function listaGrupos() {
+  const gs = grupos(resB, cs);
+  $('groups').innerHTML = gs.map((g, k) => {
+    const reglas = [...new Set(resB.log.filter(e => g.some(c => c.id === e.a)).map(e => e.r))].join(' · ');
+    return `<button class="gbtn" style="--g:${PALETA[k % PALETA.length]}" data-k="${k}" aria-pressed="${k === gsel}">G${k + 1} · ${g.length} fichas<small>${esc(reglas)}</small></button>`;
+  }).join('') || '<span class="small">Sin duplicados con estos clientes.</span>';
+  $('groups').querySelectorAll('.gbtn').forEach(b => b.addEventListener('click', () => { const k = +b.dataset.k; tocado = true; gsel = gsel === k ? -1 : k; marcar('arena', 'G'); listaGrupos(); explicar(); pintar(); }));
+}
+function elegirPorFicha(c) {
+  const k = grupos(resB, cs).findIndex(g => g.includes(c));
+  tocado = true; gsel = k; if (prog < total()) prog = total();
+  marcar('arena', 'G'); listaGrupos(); explicar(); pintar();
+  if (k < 0) $('exp').innerHTML = `<p>${esc(c.raw.nombre)} (${c.id}) no comparte ninguna clave válida que cumpla una regla: queda como registro único.</p>`;
+}
+const frase = e => `Unimos los registros ${e.a} y ${e.b} porque ${({R1: 'tienen el mismo número de documento', R2: 'usan el mismo correo electrónico', R3: 'comparten teléfono y el nombre es casi idéntico', R4: 'comparten fecha de nacimiento y el nombre es casi idéntico'})[e.r]}.`;
+function explicar() {
+  const g = grupos(resB, cs)[gsel];
+  if (!g) { $('exp').innerHTML = '<p>Elige un grupo o toca una ficha para ver la evidencia de cada unión.</p>'; return; }
+  const ids = new Set(g.map(c => c.id)), ev = resB.log.filter(e => ids.has(e.a));
+  let html;
+  if (nivel === 'U') html = '<ul>' + ev.map(e => `<li>${esc(frase(e))}</li>`).join('') + '</ul>';
+  else if (nivel === 'T') html = '<ul>' + ev.map(e => `<li><span class="tag" style="--c:${COL[e.r]}">${e.r}</span> <code>${e.a} ↔ ${e.b}</code> ${esc(NOMBRE_REGLA[e.r])} · clave <code>${esc(enmascarar(e.k))}</code>${e.s !== undefined ? ` · similitud <code>${fmt(e.s, 2)}</code>` : ''}</li>`).join('') + '</ul>';
+  else html = '<ul>' + ev.map(e => `<li><code>lote=2026-12-08 · reglas=2026.12-v1 · ${e.a},${e.b},${e.r},${esc(enmascarar(e.k))},${e.s !== undefined ? e.s.toFixed(3) : '—'}</code></li>`).join('') + '</ul>';
+  const docs = new Set(g.map(c => c.doc).filter(Boolean));
+  if (docs.size > 1) html += `<p class="warnline">En revisión humana: el grupo reúne ${docs.size} documentos distintos por encadenamiento.</p>`;
+  $('exp').innerHTML = html + `<p class="small" style="margin:8px 0 0">${esc(g.map(c => `${c.id}: ${c.raw.nombre}`).join(' · '))}</p>`;
+}
+$('mA').addEventListener('click', () => setModo('A'));
+$('mB').addEventListener('click', () => setModo('B'));
+$('play').addEventListener('click', reproducir);
+$('fin').addEventListener('click', () => { corriendo = false; cancelAnimationFrame(raf); prog = total(); pintar(); });
+const pintaRango = el => el.style.setProperty('--p', ((el.value - el.min) / (el.max - el.min) * 100) + '%');
+const rangoN = $('n');
+rangoN.addEventListener('input', () => { n = +rangoN.value; $('nOut').textContent = n; pintaRango(rangoN); corriendo = false; cancelAnimationFrame(raf); construir(); });
+pintaRango(rangoN);
+[['tU', 'U'], ['tT', 'T'], ['tA', 'A']].forEach(([id, v]) => $(id).addEventListener('click', () => { nivel = v; ['tU', 'tT', 'tA'].forEach(x => $(x).setAttribute('aria-selected', x === id)); explicar(); }));
+stage.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; const b = stage.getBoundingClientRect(); desk.style.setProperty('--ry', (((e.clientX - b.left) / b.width - .5) * 6).toFixed(2) + 'deg'); });
+stage.addEventListener('pointerleave', () => desk.style.setProperty('--ry', '0deg'));
+const roDesk = new ResizeObserver(() => layout());
+roDesk.observe(desk);
+construir();
+gsel = grupos(resB, cs).findIndex(g => g.length >= 3); listaGrupos(); explicar(); pintar();
+
+/* ---------- nivel 2: problema ---------- */
+const LB = MED.linea_base, ES = MED.escala, EX = MED.extrapolacion;
+const PB = [...LB.map(f => [f.n, f.bloques_s, f.bloques_pares]), ...ES.map(f => [f.n, f.segundos, f.pares_evaluados]), [MED.millon.n, MED.millon.segundos, MED.millon.pares_evaluados]].sort((a, b) => a[0] - b[0]);
+const interp = col => x => {
+  let k = PB.findIndex(p => p[0] >= x); if (k < 0) k = PB.length - 1; if (k === 0) k = 1;
+  const [x0, a] = [PB[k - 1][0], PB[k - 1][col]], [x1, b] = [PB[k][0], PB[k][col]];
+  const t = (Math.log(x) - Math.log(x0)) / (Math.log(x1) - Math.log(x0));
+  return Math.exp(Math.log(a) + t * (Math.log(b) - Math.log(a)));
+};
+const tB = interp(1), paresB = interp(2);
+const tA = x => x * (x - 1) / 2 * EX.us_por_par_base / 1e6, tC = x => x * (x - 1) / 2 * EX.us_por_par_corto / 1e6;
+const dur = s => s >= 3 * 86400 ? fmt(s / 86400, 1) + ' días' : s >= 3600 ? fmt(s / 3600, 1) + ' h' : s >= 600 ? fmt(s / 60, 0) + ' min' : s >= 1 ? fmt(s, s >= 100 ? 0 : 1) + ' s' : fmt(s * 1000, 0) + ' ms';
+const MEDIDOS = [...LB.map(f => ({n: f.n, a: f.base_s, c: f.corto_s, b: f.bloques_s})), ...ES.map(f => ({n: f.n, b: f.segundos})), {n: MED.millon.n, b: MED.millon.segundos}];
+const MARCAS = [[1e-3, '1 ms'], [1e-2, '10 ms'], [0.1, '100 ms'], [1, '1 s'], [10, '10 s'], [60, '1 min'], [600, '10 min'], [3600, '1 h'], [86400, '1 día'], [864000, '10 días'], [8640000, '100 días']];
+const svgT = $('svgT'), rN = $('N');
+const nRedondo = () => { const v = 10 ** +rN.value, p = 10 ** (Math.floor(Math.log10(v)) - 1); return Math.round(v / p) * p; };
+const RJ = '#ff5c6c', AM = '#f5a524', AZ = '#6f9bff';
+function drawT() {
+  const W = svgT.clientWidth, H = svgT.clientHeight; if (W < 50) return;
+  const small = W < 520, m = {l: small ? 58 : 70, r: small ? 12 : 118, t: 14, b: 38};
+  const x0 = 2, x1 = 6, y0 = -3, y1 = 7;
+  const X = v => m.l + (Math.log10(v) - x0) / (x1 - x0) * (W - m.l - m.r);
+  const Y = s => m.t + (1 - (Math.log10(s) - y0) / (y1 - y0)) * (H - m.t - m.b);
+  const xs = []; for (let e = x0; e <= x1 + 1e-9; e += .05) xs.push(10 ** e);
+  const linea = (f, col, desde) => `<path d="${xs.filter(v => v >= desde).map((v, k) => (k ? 'L' : 'M') + X(v).toFixed(1) + ' ' + Y(Math.max(f(v), 1e-3)).toFixed(1)).join(' ')}" fill="none" stroke="${col}" stroke-width="2.6" stroke-dasharray="6 6"/>`;
+  const ruta = (pts, col) => `<path d="${pts.map((p, k) => (k ? 'L' : 'M') + X(p[0]) + ' ' + Y(p[1])).join(' ')}" stroke="${col}" stroke-width="2.6" fill="none"/>`;
+  let s = '';
+  MARCAS.forEach(([v, l], k) => { if (small && k % 2) return; s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(160,190,255,.14)"/><text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end">${l}</text>`; });
+  for (let e = x0; e <= x1; e++) s += `<text x="${X(10 ** e)}" y="${H - 12}" text-anchor="middle">${small ? (e >= 6 ? '1 M' : e >= 3 ? fmt(10 ** (e - 3)) + ' k' : fmt(10 ** e)) : fmt(10 ** e)}</text>`;
+  s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(14400)}" y2="${Y(14400)}" stroke="#4ade80" stroke-width="2" stroke-dasharray="2 5"/><text x="${m.l + 6}" y="${Y(14400) - 7}" style="fill:#86efac">ventana nocturna: 4 h</text>`;
+  s += linea(tA, RJ, 1500) + linea(tC, AM, 1500);
+  s += ruta(LB.map(f => [f.n, f.base_s]), RJ) + ruta(LB.map(f => [f.n, f.corto_s]), AM) + ruta(MEDIDOS.map(p => [p.n, p.b]).sort((a, b) => a[0] - b[0]), AZ);
+  MEDIDOS.forEach(p => { if (p.a) s += `<circle cx="${X(p.n)}" cy="${Y(p.a)}" r="4" fill="${RJ}"/>`; if (p.c) s += `<circle cx="${X(p.n)}" cy="${Y(p.c)}" r="4" fill="${AM}"/>`; s += `<circle cx="${X(p.n)}" cy="${Y(p.b)}" r="4" fill="${AZ}"/>`; });
+  if (!small) s += `<text x="${W - m.r + 8}" y="${Y(tA(1e6)) + 4}" style="fill:${RJ};font-weight:600">todos los pares</text><text x="${W - m.r + 8}" y="${Y(tC(1e6)) + 4}" style="fill:${AM};font-weight:600">cortocircuito</text><text x="${W - m.r + 8}" y="${Y(tB(1e6)) + 4}" style="fill:${AZ};font-weight:600">por bloques</text>`;
+  else s += `<text x="${X(2e5)}" y="${Y(tA(2e5)) - 10}" text-anchor="end" style="fill:${RJ};font-weight:600">todos</text><text x="${X(1e6) - 4}" y="${Y(tB(1e6)) - 12}" text-anchor="end" style="fill:${AZ};font-weight:600">bloques</text>`;
+  const v = nRedondo();
+  s += `<line x1="${X(v)}" x2="${X(v)}" y1="${m.t}" y2="${H - m.b}" stroke="#fff" stroke-width="1.5"/>`;
+  [[tA(v), RJ], [tC(v), AM], [tB(v), AZ]].forEach(([t, c]) => s += `<circle cx="${X(v)}" cy="${Y(Math.max(t, 1e-3))}" r="7" fill="${c}" stroke="${'#0a1430'}" stroke-width="3"/>`);
+  svgT.innerHTML = s;
+}
+function lecturaN() {
+  const v = nRedondo();
+  $('NOut').textContent = fmt(v) + ' registros';
+  $('readN').innerHTML = [
+    ['#ff8a95', fmt(v * (v - 1) / 2), 'pares todos contra todos'],
+    ['#ff8a95', dur(tA(v)), 'proceso actual'],
+    ['#ffc766', dur(tC(v)), 'solo reordenando condiciones'],
+    ['#8fb0ff', dur(tB(v)), `por bloques · ≈ ${fmt(paresB(v))} pares`]
+  ].map(([c, val, l]) => `<div class="stat" style="--c:${c}"><div class="v">${val}</div><div class="l">${l}</div></div>`).join('');
+  pintaRango(rN); drawT();
+}
+rN.addEventListener('input', () => { marcar('problema', 'slider'); lecturaN(); });
+const roT = new ResizeObserver(drawT); roT.observe(svgT);
+lecturaN();
+$('opts').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  $('opts').querySelectorAll('button').forEach(x => { x.disabled = true; x.classList.toggle('si', x.dataset.r === '1'); });
+  if (b.dataset.r !== '1') b.classList.add('no');
+  $('fb').textContent = (b.dataset.r === '1' ? '¡Exacto! ' : 'Es más: ') + `≈ ${fmt(EX.horas_base, 1)} horas, casi 12 veces la ventana nocturna de 4 h.`;
+  $('verGraf').hidden = false; $('verGraf').focus();
+  marcar('problema', 'quiz');
+});
+$('verGraf').addEventListener('click', () => { $('gate').hidden = true; });
+
+/* ---------- nivel 3: el truco ---------- */
+const ESTACIONES = [
+  ['Validar', 'Validar y normalizar', 'Tildes, mayúsculas y formatos, una sola vez por registro. Descarta comodines como sincorreo@… o 3000000000.', 'v'],
+  ['Indexar', 'Indexar por regla', 'Cuatro diccionarios hash: documento, correo, teléfono y fecha. Abrir un cajón cuesta O(1) en promedio.', 'i'],
+  ['Comparar', 'Comparar en el cajón', 'Primero lo barato: igualdad y vetos. La similitud del nombre, solo si hace falta.', 'c'],
+  ['Unir', 'Unir grupos', 'Union-find: si A = B y B = C, los tres quedan juntos, en tiempo casi constante por unión.', 'u'],
+  ['Explicar', 'Bitácora y revisión', 'Una fila por unión. Los grupos que mezclan documentos distintos pasan a revisión humana.', 'b']
+];
+const icono = t => {
+  const base = '<ellipse cx="60" cy="86" rx="44" ry="7" fill="#000" opacity=".25"/>';
+  if (t === 'v') return base + '<rect x="30" y="18" width="52" height="64" rx="8" fill="#fff"/><rect x="38" y="30" width="30" height="5" rx="2" fill="#2f6bff"/><rect x="38" y="42" width="36" height="5" rx="2" fill="#c9d2e6"/><rect x="38" y="54" width="24" height="5" rx="2" fill="#c9d2e6"/><circle cx="82" cy="70" r="15" fill="#16a34a"/><path d="M75 70l5 5 9-10" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>';
+  if (t === 'i') return base + [0, 1, 2, 3].map(k => `<rect x="${18 + k * 22}" y="${26 + (k % 2) * 6}" width="18" height="52" rx="5" fill="${['#2f6bff', '#8b5cf6', '#0fb5a6', '#f5a524'][k]}"/><rect x="${21 + k * 22}" y="${32 + (k % 2) * 6}" width="12" height="4" rx="2" fill="#fff" opacity=".8"/>`).join('');
+  if (t === 'c') return base + '<rect x="16" y="30" width="34" height="22" rx="5" fill="#fff"/><rect x="70" y="30" width="34" height="22" rx="5" fill="#fff"/><path d="M50 41 Q60 22 70 41" fill="none" stroke="#0fb5a6" stroke-width="3"/><text x="60" y="76" text-anchor="middle" style="font:700 16px var(--mono);fill:#5fe0d2;stroke:none">0,91</text>';
+  if (t === 'u') return base + '<circle cx="60" cy="28" r="10" fill="#2f6bff"/><circle cx="34" cy="64" r="10" fill="#8b5cf6"/><circle cx="86" cy="64" r="10" fill="#0fb5a6"/><path d="M52 35 39 56M68 35 81 56" stroke="#c9d2e6" stroke-width="3"/>';
+  return base + '<rect x="26" y="16" width="68" height="66" rx="8" fill="#fff"/>' + [0, 1, 2, 3].map(k => `<rect x="36" y="${28 + k * 13}" width="${48 - (k % 2) * 14}" height="5" rx="2" fill="${k === 3 ? '#f5a524' : '#9cc1ff'}"/>`).join('');
+};
+$('route').insertAdjacentHTML('beforeend', ESTACIONES.map(([c, , , k], i) => `<button class="stn" data-i="${i}" aria-pressed="false"><svg viewBox="0 0 120 96" aria-hidden="true">${icono(k)}${i < 4 ? '<path d="M110 40l7 8-7 8" fill="none" stroke="#9fb0da" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' : ''}</svg>${c}</button>`).join(''));
+function estacion(i, contar) {
+  document.querySelectorAll('.stn').forEach((b, k) => { b.setAttribute('aria-pressed', k === i); if (k === i && contar) b.classList.add('seen'); });
+  $('token').style.left = ((i + .5) / 5 * 100) + '%';
+  const [, t, d] = ESTACIONES[i];
+  $('stfi').innerHTML = `<span class="n">${i + 1}</span><h3>${t}</h3><p>${d}</p>`;
+  if (contar) marcar('truco', 's' + i);
+}
+$('route').addEventListener('click', e => { const b = e.target.closest('.stn'); if (b) estacion(+b.dataset.i, true); });
+estacion(0, false);
+const U = MED.uniones_por_regla, F = MED.uniones_falsas_por_regla, BQ = Object.fromEntries(MED.bloques.map(b => [b.regla, b]));
+const REGLAS = [
+  ['R1', 'Mismo documento', 'documento normalizado', 'Igualdad exacta: no necesita similitud.'],
+  ['R2', 'Mismo correo', 'correo validado', 'Igualdad exacta tras validar el formato.'],
+  ['R3', 'Teléfono + nombre', 'teléfono de 10 dígitos', 'Nombre ≥ 0,80. Veto si el documento o la fecha difieren.'],
+  ['R4', 'Fecha + nombre', 'fecha de nacimiento', 'Nombre ≥ 0,88. Veto si el documento difiere.']
+];
+$('deckR').innerHTML = REGLAS.map(([r, t, k, d]) => flip('truco', r.toLowerCase(), `<span><span class="tag" style="--c:${COL[r]}">${r}</span></span><span class="k">${t}</span><span class="big">${fmt(U[r])} uniones</span>`, `<span class="bk"><span class="tag" style="--c:${COL[r]}">${r}</span> Llave: ${k}</span><span>${d}</span><span style="margin-top:auto"><b>${fmt(F[r] || 0)}</b> uniones falsas · cajón más grande: <b>${fmt(BQ[r].bloque_max)}</b> fichas</span>`)).join('');
+
+/* ---------- nivel 5: récord ---------- */
+const E120 = ES.find(f => f.n === 120000), M = MED.memoria, I = MED.incremental, C = MED.comodin;
+const RATIO = Math.round(E120.pares_todos / E120.pares_evaluados);
+$('factor').textContent = fmt(RATIO) + '×';
+$('dotsN').textContent = fmt(RATIO);
+$('mem').textContent = `${fmt(M.pico_mb)} MB`;
+const lg = (v, max) => Math.max(2, Math.log10(Math.max(v, 1)) / Math.log10(max) * 100);
+$('bf').innerHTML = [
+  ['Pares comparados', E120.pares_todos, fmt(E120.pares_todos), E120.pares_evaluados, fmt(E120.pares_evaluados)],
+  ['Similitudes de nombre', E120.pares_todos, fmt(E120.pares_todos), E120.similitudes, fmt(E120.similitudes)],
+  ['Tiempo del lote', EX.horas_base * 3.6e6, dur(EX.horas_base * 3600), E120.segundos * 1000, dur(E120.segundos)]
+].map(([l, a, ta, b, tb]) => `<div class="bf"><span class="lb">${l}</span><div class="sd" style="--c:#ff8a95"><span class="vv">${ta}</span><div class="tr"><i style="width:${lg(a, a)}%;background:var(--cost)"></i></div></div><div class="sd" style="--c:#8fb0ff"><span class="vv">${tb}</span><div class="tr"><i style="width:${lg(b, a)}%;background:#6f9bff"></i></div></div></div>`).join('') + '<div class="bf"><span class="sd small" style="text-align:right">Proceso actual</span><span class="sd small">Por bloques</span></div>';
+const cvD = $('cvDots'), cxD = cvD.getContext('2d');
+function drawDots() {
+  const W = cvD.clientWidth, H = cvD.clientHeight; if (W < 20) return;
+  const dpr = Math.min(2, devicePixelRatio || 1); cvD.width = W * dpr; cvD.height = H * dpr; cxD.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const N = RATIO + 1;
+  let c = Math.sqrt(W * H / N); while (Math.ceil(N / Math.floor(W / c)) * c > H) c *= .985;
+  const cols = Math.floor(W / c), rows = Math.ceil(N / cols), ox = (W - cols * c) / 2, oy = (H - rows * c) / 2, r = Math.max(.6, c * .32);
+  const azul = Math.floor(rows / 2) * cols + Math.floor(cols / 2), at = k => [ox + (k % cols + .5) * c, oy + (Math.floor(k / cols) + .5) * c];
+  cxD.fillStyle = '#ff4d5e';
+  for (let k = 0; k < N; k++) if (k !== azul) { const [x, y] = at(k); cxD.fillRect(x - r, y - r, r * 2, r * 2); }
+  const [bx, by] = at(azul);
+  cxD.fillStyle = '#6f9bff'; cxD.beginPath(); cxD.arc(bx, by, Math.max(2.5, r * 1.8), 0, 7); cxD.fill();
+  cxD.strokeStyle = '#fff'; cxD.lineWidth = 2.5; cxD.beginPath(); cxD.arc(bx, by, Math.max(14, c * 5), 0, 7); cxD.stroke();
+}
+const roD = new ResizeObserver(drawDots); roD.observe(cvD);
+const LBU = LB[LB.length - 1];
+$('deckP').innerHTML = [
+  ['p0', 'Mismo resultado', 'Partición idéntica', `La partición de clientes coincide entre el proceso actual y el índice en ${LB.map(f => fmt(f.n)).join(', ')} registros, y entre el índice incremental y el reproceso de ${fmt(I.base + I.nuevos)}.`, '#86efac'],
+  ['p1', 'Validar también acelera', C.telefono, `Ese teléfono comodín aparece en <b>${fmt(C.registros)}</b> registros. Sin filtrarlo, su cajón tendría <b>${fmt(C.pares_evitados)}</b> pares: más que todos los demás cajones juntos (${fmt(E120.pares_evaluados)}).`, '#ff8a95'],
+  ['p2', 'Reordenar no basta', dur(EX.horas_corto * 3600), `Evaluar primero las igualdades baja el lote a unos 36 minutos, pero sigue recorriendo los <b>${fmt(E120.pares_todos / 1e6)} millones</b> de pares: el crecimiento sigue siendo O(n²).`, '#ffc766']
+].map(([s, k, big, back, c]) => flip('record', s, `<span class="k">${k}</span><span class="big" style="color:${c}">${esc(big)}</span>`, `<span class="bk">${k}</span><span>${back}</span>`)).join('');
+
+/* ---------- nivel 6: escala ---------- */
+const FILAS = [...ES, {...MED.millon, pares_todos: MED.millon.n * (MED.millon.n - 1) / 2}];
+let nSel = 4;
+const lgS = s => Math.max(2, (Math.log10(s) + 2) / (Math.log10(200) + 2) * 100);
+function volumen() {
+  $('rowsV').innerHTML = FILAS.map((f, k) => `<button class="nrow" data-k="${k}" aria-pressed="${k === nSel}" style="--c:${k === nSel ? '#9cc1ff' : '#6f9bff'}"><span>${f.n >= 1e6 ? '1 millón' : fmt(f.n)}</span><span class="tr"><i style="width:${lgS(f.segundos)}%"></i></span><b>${dur(f.segundos)}</b></button>`).join('');
+  const f = FILAS[nSel];
+  $('fichaV').innerHTML = `<span class="mut" style="font-size:14px;font-weight:600">Base de ${f.n >= 1e6 ? 'un millón de' : fmt(f.n)} registros</span><p class="nbig" style="margin:4px 0 2px">${dur(f.segundos)} por lote</p><dl class="kv"><dt>Pares evaluados</dt><dd>${fmt(f.pares_evaluados)}</dd><dt>Todos contra todos</dt><dd>${fmt(f.pares_todos)}</dd><dt>Ahorro</dt><dd>${fmt(f.pares_todos / f.pares_evaluados)}× menos</dd><dt>Similitudes</dt><dd>${fmt(f.similitudes)}</dd><dt>Precisión</dt><dd>${fmt(f.precision * 100, 1)} %</dd><dt>Exhaustividad</dt><dd>${fmt(f.exhaustividad * 100, 1)} %</dd></dl>`;
+}
+$('rowsV').addEventListener('click', e => { const b = e.target.closest('.nrow'); if (b) { nSel = +b.dataset.k; volumen(); } });
+volumen();
+const filas = (lista, max) => lista.map(([l, v, txt, c]) => `<div class="row" style="--c:${c}"><div class="lab"><span>${l}</span><b>${txt}</b></div><div class="tr"><i style="width:${Math.max(1.2, v / max * 100)}%"></i></div></div>`).join('');
+$('rowsF').innerHTML = filas([[`Reprocesar ${fmt(I.base + I.nuevos)} registros`, I.reproceso_s, fmt(I.reproceso_s * 1000) + ' ms', '#ff5c6c'], [`Agregar ${fmt(I.nuevos)} nuevos al índice`, I.incremental_s, fmt(I.incremental_s * 1000) + ' ms', '#6f9bff']], I.reproceso_s);
+$('notaF').textContent = `${fmt(I.us_por_registro_nuevo)} µs por registro nuevo · misma partición que reprocesar todo.`;
+$('bigF').textContent = `${fmt(I.reproceso_s / I.incremental_s)}× más rápido cada día`;
+$('rowsD').innerHTML = filas([['Cajón comodín sin validar', C.registros, fmt(C.registros) + ' fichas', '#ff5c6c'], ['Cajón más grande: fecha', BQ.R4.bloque_max, fmt(BQ.R4.bloque_max) + ' fichas', '#f5a524'], ['Cajón más grande: teléfono', BQ.R3.bloque_max, fmt(BQ.R3.bloque_max) + ' fichas', '#0fb5a6'], ['Cajón promedio: fecha', BQ.R4.registros / BQ.R4.bloques, fmt(BQ.R4.registros / BQ.R4.bloques, 1) + ' fichas', '#6f9bff']], C.registros);
+const R4M = MED.millon.pares_por_regla.R4 / MED.millon.pares_evaluados * 100;
+$('notaMillon').textContent = `Con un millón de registros, el cajón de fecha aporta el ${fmt(R4M)} % de los ${fmt(MED.millon.pares_evaluados)} pares. Para crecer más conviene dividirlo con una segunda clave, como un código fonético del apellido.`;
+function pestana(p) {
+  document.querySelectorAll('.tabs2 button').forEach(b => b.setAttribute('aria-selected', b.dataset.p === p));
+  ['vol', 'fre', 'dis'].forEach(k => { $('p-' + k).hidden = k !== p; });
+  marcar('escala', p);
+}
+document.querySelector('.tabs2').addEventListener('click', e => { const b = e.target.closest('button'); if (b) pestana(b.dataset.p); });
+alEntrar.escala = () => marcar('escala', document.querySelector('.tabs2 [aria-selected=true]').dataset.p);
+
+/* ---------- nivel 7: por qué ---------- */
+const EJ = MED.ejemplo, RV = MED.revision;
+const ARISTAS = EJ.auditoria.map((f, k) => ({...f, tec: EJ.tecnica[k], usu: EJ.usuario[k]}));
+let lente = 'U', arista = 0;
+const LENTES = {U: 'Una frase clara y accionable, sin datos internos.', T: 'Regla, clave enmascarada y puntaje, para depurar umbrales.', A: 'Una fila por unión con lote y versión de reglas, para reproducir la decisión.'};
+function pintarLente() {
+  const [b0, b1] = ARISTAS, centro = b0.registro_a;
+  const nodo = (id, l) => `<div class="node">${esc(id)}<small>${esc(l)}</small></div>`;
+  const ar = (e, k) => `<button class="edge" data-k="${k}" aria-pressed="${k === arista}" style="--c:${COL[e.regla]}"><span class="tag" style="--c:${COL[e.regla]}">${e.regla}</span><span class="ln"></span><span>${e.similitud == null ? 'mismo documento' : 'similitud ' + fmt(e.similitud, 2)}</span></button>`;
+  $('net').innerHTML = nodo(b0.registro_b, 'documento ' + b0.clave) + ar(b0, 0) + nodo(centro, 'documento y teléfono') + ar(b1, 1) + nodo(b1.registro_b, 'teléfono ' + b1.clave);
+  const txt = e => lente === 'U' ? esc(e.usu) : lente === 'T' ? `<code>${esc(e.tec)}</code>` : `<code>${esc([e.lote, e.version_reglas, e.registro_a, e.registro_b, e.regla, e.clave, e.similitud == null ? '—' : e.similitud.toFixed(3)].join(' · '))}</code>`;
+  $('lensp').innerHTML = `<p class="small" style="margin:0">${LENTES[lente]}</p><ul>${ARISTAS.map((e, k) => `<li class="${k === arista ? 'sel' : ''}">${txt(e)}</li>`).join('')}</ul>`;
+}
+$('lentes').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; lente = b.dataset.l; $('lentes').querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', x === b)); marcar('porque', lente); pintarLente(); });
+$('net').addEventListener('click', e => { const b = e.target.closest('.edge'); if (b) { arista = +b.dataset.k; pintarLente(); } });
+pintarLente();
+alEntrar.porque = () => marcar('porque', lente);
+$('fun').innerHTML = [[fmt(RV.total_grupos), 'grupos formados', '#fff'], [fmt(RV.grupos), `en revisión · ${fmt(RV.grupos / RV.total_grupos * 100, 1)} %`, '#ffc766'], [fmt(RV.mezclas_reales), `mezclaban personas distintas; ${fmt(RV.grupos - RV.mezclas_reales)} eran un documento mal digitado`, '#ff8a95']].map(([v, l, c]) => `<div style="--c:${c}"><b>${v}</b><span>${l}</span></div>`).join('');
+
+/* ---------- nivel 8: jefe final ---------- */
+const FALSAS = Object.values(F).reduce((a, b) => a + b, 0);
+$('deckK').innerHTML = [
+  ['Duplicados sin clave común', fmt(E120.exhaustividad * 100, 1) + ' % hallados', 'Si dos registros difieren a la vez en documento, correo, teléfono y fecha, ninguna regla los une.', 'Se acepta como riesgo pendiente y se mide con la muestra etiquetada.', '#ff8a95'],
+  ['Familias con un mismo teléfono', `${fmt(F.R3)} de ${fmt(FALSAS)} falsas`, `R3 produce la mayoría de las ${fmt(FALSAS)} uniones falsas de la corrida.`, 'Vetos por documento y fecha, y cola de revisión humana.', '#ffc766'],
+  ['Datos personales en la bitácora', 'Ley 1581 de 2012', 'La bitácora guarda qué dato unió a dos personas.', 'Solo claves enmascaradas, acceso restringido y tiempo de retención definido.', '#c4a8ff'],
+  ['El cajón de fecha crece', fmt(R4M) + ' % de los pares', 'Con un millón de registros, R4 concentra casi todo el trabajo.', 'Dividirlo con una segunda clave (fonética del apellido) y medir la exhaustividad perdida.', '#5fe0d2']
+].map(([t, big, d, def, c], k) => flip('jefe', 'k' + k, `<span class="k">${t}</span><span class="big" style="color:${c}">${big}</span>`, `<span class="bk">${t}</span><span>${d}</span><span style="margin-top:auto"><b>Defensa:</b> ${def}</span>`)).join('');
+$('readC').innerHTML = [['#86efac', fmt(E120.precision * 100, 1) + ' %', 'precisión por pares'], ['#8fb0ff', fmt(E120.exhaustividad * 100, 1) + ' %', 'exhaustividad por pares'], ['#fff', dur(E120.segundos), 'lote de 120.000'], ['#fff', fmt(M.pico_mb) + ' MB', 'memoria pico']].map(([c, v, l]) => `<div class="stat" style="--c:${c}"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
+
+/* ---------- nivel 9: código ---------- */
+let frag = 0, nota = -1;
+const grupos9 = [...new Set(CODIGO.map(f => f.g))];
+$('tabsv').innerHTML = grupos9.map(g => `<h4>${g}</h4>` + CODIGO.map((f, k) => f.g === g ? `<button class="tab" role="tab" data-k="${k}" aria-selected="false">${f.nombre}</button>` : '').join('')).join('');
+function abrir(k, contar) {
+  frag = k; nota = -1;
+  const f = CODIGO[k], pins = new Map(f.notas.map((x, i) => [x.a, i]));
+  document.querySelectorAll('.tab').forEach(b => { const on = +b.dataset.k === k; b.setAttribute('aria-selected', on); if (on) b.classList.add('seen'); });
+  $('resumen').textContent = f.resumen;
+  const rango = f.archivo === 'pseudocódigo' ? 'pseudocódigo' : `líneas ${f.ini}–${f.fin}`;
+  $('wfile').textContent = f.archivo === 'pseudocódigo' ? 'propuesta · pseudocódigo' : f.archivo;
+  $('wlines').textContent = rango;
+  $('capfile').textContent = `${f.archivo}, ${rango}`;
+  $('cbody').innerHTML = '<div class="lines">' + f.lineas.map((h, i) => { const no = f.ini + i, p = pins.get(no); return `<div class="ln" data-l="${no}"><span class="no">${no}</span><span class="pn">${p !== undefined ? `<button class="pin" data-n="${p}" aria-label="Nota ${p + 1}">${p + 1}</button>` : ''}</span><code>${h || ' '}</code></div>`; }).join('') + '</div>';
+  $('notes').innerHTML = f.notas.map((x, i) => `<button class="nt" data-n="${i}"><i>${i + 1}</i><b>${esc(x.t)}</b><span>${esc(x.d)}</span><small>${x.a === x.b ? 'línea ' + x.a : 'líneas ' + x.a + '–' + x.b}</small></button>`).join('');
+  if (contar) marcar('codigo', f.id);
+}
+function verNota(i) {
+  nota = nota === i ? -1 : i;
+  const x = CODIGO[frag].notas[nota];
+  $('cbody').querySelectorAll('.ln').forEach(l => { const no = +l.dataset.l; l.classList.toggle('hl', !!x && no >= x.a && no <= x.b); });
+  $('cbody').querySelectorAll('.pin').forEach(p => p.classList.toggle('on', +p.dataset.n === nota));
+  $('notes').querySelectorAll('.nt').forEach(b => b.classList.toggle('on', +b.dataset.n === nota));
+  if (x) $('cbody').querySelector(`[data-l="${x.a}"]`).scrollIntoView({block: 'nearest', behavior: 'smooth'});
+}
+$('tabsv').addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) abrir(+b.dataset.k, true); });
+$('cbody').addEventListener('click', e => { const b = e.target.closest('.pin'); if (b) verNota(+b.dataset.n); });
+$('notes').addEventListener('click', e => { const b = e.target.closest('.nt'); if (b) verNota(+b.dataset.n); });
+abrir(0, false);
+alEntrar.codigo = () => marcar('codigo', CODIGO[frag].id);
+$('copy').addEventListener('click', async () => {
+  const t = [...$('cbody').querySelectorAll('code')].map(c => c.textContent.replace(/\s+$/, '')).join('\n');
+  try { await navigator.clipboard.writeText(t); $('copy').textContent = 'Copiado'; } catch (e) { $('copy').textContent = 'Selecciona y copia'; }
+  setTimeout(() => $('copy').textContent = 'Copiar', 1800);
+});
+let tQuieto = 0;
+const despertar = () => { $('salir').classList.remove('quieto'); clearTimeout(tQuieto); tQuieto = setTimeout(() => $('salir').classList.add('quieto'), 2200); };
+function captura(limpia) {
+  document.body.classList.add('captura'); document.body.classList.toggle('limpia', limpia);
+  window.scrollTo({top: 0, behavior: 'instant'}); despertar();
+}
+const salirCaptura = () => document.body.classList.remove('captura', 'limpia');
+$('cap1').addEventListener('click', () => captura(false));
+$('cap2').addEventListener('click', () => captura(true));
+$('salir').addEventListener('click', salirCaptura);
+addEventListener('pointermove', () => { if (document.body.classList.contains('captura')) despertar(); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && document.body.classList.contains('captura')) { salirCaptura(); return; }
+  if (e.target.closest('input,textarea,select,[contenteditable]') || document.body.classList.contains('captura') || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.key === 'ArrowRight') paso1(1);
+  if (e.key === 'ArrowLeft') paso1(-1);
+});
+
+/* ---------- créditos y arranque ---------- */
+$('reset').addEventListener('click', () => { hechos = {}; guardar(); document.querySelectorAll('.flip').forEach(f => f.setAttribute('aria-pressed', 'false')); document.querySelectorAll('.seen').forEach(s => s.classList.remove('seen')); pintarProgreso(); toast('Estrellas reiniciadas'); });
+window.claude?.hot?.snapshot?.(() => ({hechos, actual}));
+function arrancar(data) {
+  let previo = data && data.hechos ? data : null;
+  if (!previo) { try { previo = JSON.parse(localStorage.getItem('act12-juego') || 'null'); } catch (e) {} }
+  if (previo && previo.hechos) hechos = previo.hechos;
+  pintarProgreso();
+  ir(location.hash.slice(1) || (data && data.actual) || 'mision');
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(arrancar) : arrancar(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

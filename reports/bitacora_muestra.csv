@@ -1,0 +1,201 @@
+lote,version_reglas,registro_a,registro_b,regla,clave,similitud,explicacion
+2026-12-08,2026.12-v1,C000125,C000389,R3,••••••2835,1.0,Unimos los registros C000125 y C000389 porque comparten teléfono y el nombre es casi idéntico.
+2026-12-08,2026.12-v1,C000319,C000502,R3,••••••2184,0.98,Unimos los registros C000319 y C000502 porque comparten teléfono y el nombre es casi idéntico.
+2026-12-08,2026.12-v1,C001007,C001239,R1,•••••8722,,Unimos los registros C001007 y C001239 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C000158,C001394,R1,•••••2434,,Unimos los registros C000158 y C001394 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C000838,C001427,R3,••••••3421,1.0,Unimos los registros C000838 y C001427 porque comparten teléfono y el nombre es casi idéntico.
+2026-12-08,2026.12-v1,C000205,C001541,R3,••••••3937,0.81,Unimos los registros C000205 y C001541 porque comparten teléfono y el nombre es casi idéntico.
+2026-12-08,2026.12-v1,C001657,C001727,R4,••••-04-04,1.0,Unimos los registros C001657 y C001727 porque comparten fecha de nacimiento y el nombre es casi idéntico.
+2026-12-08,2026.12-v1,C001600,C001874,R1,•••••8140,,Unimos los registros C001600 y C001874 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C001577,C002064,R2,la•••@gmail.com,,Unimos los registros C001577 y C002064 porque usan el mismo correo electrónico.
+2026-12-08,2026.12-v1,C000353,C002177,R4,••••-01-17,1.0,Unimos los registros C000353 y C002177 porque comparten fecha de nacimiento y el nombre es casi idéntico.
+2026-12-08,2026.12-v1,C001869,C002212,R3,••••••6017,1.0,Unimos los registros C001869 y C002212 porque comparten teléfono y el nombre es casi idéntico.
+2026-12-08,2026.12-v1,C001405,C002310,R3,••••••6169,0.973,Unimos los registros C001405 y C002310 porque comparten teléfono y el nombre es casi idéntico.
+2026-12-08,2026.12-v1,C000826,C002370,R3,••••••7137,1.0,Unimos los registros C000826 y C002370 porque comparten teléfono y el nombre es casi idéntico.
+2026-12-08,2026.12-v1,C001722,C002453,R1,•••••4904,,Unimos los registros C001722 y C002453 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C001063,C002515,R3,••••••6532,0.846,Unimos los registros C001063 y C002515 porque comparten teléfono y el nombre es casi idéntico.
+2026-12-08,2026.12-v1,C000726,C002527,R1,•••••5579,,Unimos los registros C000726 y C002527 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C002466,C002591,R4,••••-11-08,0.983,Unimos los registros C002466 y C002591 porque comparten fecha de nacimiento y el nombre es casi idéntico.
+2026-12-08,2026.12-v1,C002095,C002621,R3,••••••7722,0.968,Unimos los registros C002095 y C002621 porque comparten teléfono y el nombre es casi idéntico.
+2026-12-08,2026.12-v1,C000507,C002625,R1,•••••3980,,Unimos los registros C000507 y C002625 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C001210,C002647,R1,••••••7951,,Unimos los registros C001210 y C002647 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C002113,C002741,R1,••••••2137,,Unimos los registros C002113 y C002741 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C000622,C002929,R1,••••0450,,Unimos los registros C000622 y C002929 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C002081,C003141,R2,se•••@gmail.com,,Unimos los registros C002081 y C003141 porque usan el mismo correo electrónico.
+2026-12-08,2026.12-v1,C001994,C003160,R3,••••••4343,1.0,Unimos los registros C001994 y C003160 porque comparten teléfono y el nombre es casi idéntico.
+2026-12-08,2026.12-v1,C000027,C003207,R1,•••••9142,,Unimos los registros C000027 y C003207 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C001055,C003427,R2,da•••@hotmail.com,,Unimos los registros C001055 y C003427 porque usan el mismo correo electrónico.
+2026-12-08,2026.12-v1,C001669,C003517,R4,••••-03-18,0.92,Unimos los registros C001669 y C003517 porque comparten fecha de nacimiento y el nombre es casi idéntico.
+2026-12-08,2026.12-v1,C002364,C003573,R1,•••••1981,,Unimos los registros C002364 y C003573 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C000970,C003671,R3,••••••3892,1.0,Unimos los registros C000970 y C003671 porque comparten teléfono y el nombre es casi idéntico.
+2026-12-08,2026.12-v1,C002061,C003682,R1,••••7228,,Unimos los registros C002061 y C003682 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C000299,C003694,R1,••••••5523,,Unimos los registros C000299 y C003694 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C000756,C003727,R3,••••••6992,0.885,Unimos los registros C000756 y C003727 porque comparten teléfono y el nombre es casi idéntico.
+2026-12-08,2026.12-v1,C000676,C003804,R1,••••1253,,Unimos los registros C000676 y C003804 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C001808,C003826,R2,lu•••@gmail.com,,Unimos los registros C001808 y C003826 porque usan el mismo correo electrónico.
+2026-12-08,2026.12-v1,C003743,C003850,R1,••••••6271,,Unimos los registros C003743 y C003850 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C002165,C003858,R1,••••••1937,,Unimos los registros C002165 y C003858 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C003213,C003875,R2,da•••@gmail.com,,Unimos los registros C003213 y C003875 porque usan el mismo correo electrónico.
+2026-12-08,2026.12-v1,C002443,C004059,R2,so•••@yahoo.com,,Unimos los registros C002443 y C004059 porque usan el mismo correo electrónico.
+2026-12-08,2026.12-v1,C002046,C004113,R2,se•••@hotmail.com,,Unimos los registros C002046 y C004113 porque usan el mismo correo electrónico.
+2026-12-08,2026.12-v1,C001505,C004120,R1,•••••1194,,Unimos los registros C001505 y C004120 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C004018,C004167,R2,na•••@hotmail.com,,Unimos los registros C004018 y C004167 porque usan el mismo correo electrónico.
+2026-12-08,2026.12-v1,C004313,C004394,R2,os•••@outlook.com,,Unimos los registros C004313 y C004394 porque usan el mismo correo electrónico.
+2026-12-08,2026.12-v1,C003657,C004598,R1,•••••4222,,Unimos los registros C003657 y C004598 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C001139,C004664,R2,lu•••@yahoo.com,,Unimos los registros C001139 y C004664 porque usan el mismo correo electrónico.
+2026-12-08,2026.12-v1,C004477,C004786,R1,••••2451,,Unimos los registros C004477 y C004786 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C001017,C004881,R3,••••••5890,1.0,Unimos los registros C001017 y C004881 porque comparten teléfono y el nombre es casi idéntico.
+2026-12-08,2026.12-v1,C001108,C005049,R1,••••••7200,,Unimos los registros C001108 y C005049 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C000470,C005100,R4,••••-05-18,0.913,Unimos los registros C000470 y C005100 porque comparten fecha de nacimiento y el nombre es casi idéntico.
+2026-12-08,2026.12-v1,C000704,C005103,R1,•••••5994,,Unimos los registros C000704 y C005103 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C002845,C005119,R1,••••••2350,,Unimos los registros C002845 y C005119 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C002214,C005127,R1,••••••4814,,Unimos los registros C002214 y C005127 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C004934,C005181,R2,ma•••@hotmail.com,,Unimos los registros C004934 y C005181 porque usan el mismo correo electrónico.
+2026-12-08,2026.12-v1,C001178,C005241,R1,••••••9589,,Unimos los registros C001178 y C005241 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C001428,C005256,R1,••••••8342,,Unimos los registros C001428 y C005256 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C003387,C005318,R1,••••••3577,,Unimos los registros C003387 y C005318 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C001409,C005345,R1,••••2075,,Unimos los registros C001409 y C005345 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C003050,C005383,R1,•••••1387,,Unimos los registros C003050 y C005383 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C003941,C005385,R2,is•••@hotmail.com,,Unimos los registros C003941 y C005385 porque usan el mismo correo electrónico.
+2026-12-08,2026.12-v1,C001214,C005427,R1,••••5633,,Unimos los registros C001214 y C005427 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C002986,C005464,R1,•••••9603,,Unimos los registros C002986 y C005464 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C004934,C005497,R1,••••7621,,Unimos los registros C004934 y C005497 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C001838,C005563,R2,ca•••@outlook.com,,Unimos los registros C001838 y C005563 porque usan el mismo correo electrónico.
+2026-12-08,2026.12-v1,C005001,C005656,R1,•••••7758,,Unimos los registros C005001 y C005656 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C004876,C005718,R1,•••••9258,,Unimos los registros C004876 y C005718 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C000536,C005799,R1,••••••5134,,Unimos los registros C000536 y C005799 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C002456,C005836,R1,••••••9448,,Unimos los registros C002456 y C005836 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C005079,C005906,R1,•••••4979,,Unimos los registros C005079 y C005906 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C004096,C005940,R1,•••••0850,,Unimos los registros C004096 y C005940 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C003337,C005962,R1,••••••4676,,Unimos los registros C003337 y C005962 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C005302,C005978,R3,••••••7196,1.0,Unimos los registros C005302 y C005978 porque comparten teléfono y el nombre es casi idéntico.
+2026-12-08,2026.12-v1,C005077,C006057,R1,••••8957,,Unimos los registros C005077 y C006057 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C002644,C006123,R1,•••••1937,,Unimos los registros C002644 y C006123 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C001599,C006139,R4,••••-06-04,0.894,Unimos los registros C001599 y C006139 porque comparten fecha de nacimiento y el nombre es casi idéntico.
+2026-12-08,2026.12-v1,C005339,C006149,R3,••••••6399,0.863,Unimos los registros C005339 y C006149 porque comparten teléfono y el nombre es casi idéntico.
+2026-12-08,2026.12-v1,C000584,C006162,R2,fe•••@hotmail.com,,Unimos los registros C000584 y C006162 porque usan el mismo correo electrónico.
+2026-12-08,2026.12-v1,C003355,C006250,R1,•••••3170,,Unimos los registros C003355 y C006250 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C002188,C006286,R1,••••3737,,Unimos los registros C002188 y C006286 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C001936,C006299,R3,••••••0324,1.0,Unimos los registros C001936 y C006299 porque comparten teléfono y el nombre es casi idéntico.
+2026-12-08,2026.12-v1,C005654,C006301,R1,••••2289,,Unimos los registros C005654 y C006301 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C002234,C006334,R1,•••••9222,,Unimos los registros C002234 y C006334 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C006084,C006340,R1,•••••4369,,Unimos los registros C006084 y C006340 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C000555,C006400,R1,•••••9729,,Unimos los registros C000555 y C006400 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C005926,C006411,R1,•••••2729,,Unimos los registros C005926 y C006411 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C003525,C006427,R3,••••••8897,0.962,Unimos los registros C003525 y C006427 porque comparten teléfono y el nombre es casi idéntico.
+2026-12-08,2026.12-v1,C003695,C006463,R1,••••••9287,,Unimos los registros C003695 y C006463 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C005967,C006470,R2,ca•••@yahoo.com,,Unimos los registros C005967 y C006470 porque usan el mismo correo electrónico.
+2026-12-08,2026.12-v1,C002719,C006558,R1,•••••8611,,Unimos los registros C002719 y C006558 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C004244,C006772,R1,•••••1489,,Unimos los registros C004244 y C006772 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C003075,C006833,R1,•••••7752,,Unimos los registros C003075 y C006833 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C004339,C006863,R1,•••••3437,,Unimos los registros C004339 y C006863 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C006669,C006983,R1,••••8221,,Unimos los registros C006669 y C006983 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C005663,C006986,R3,••••••7014,0.957,Unimos los registros C005663 y C006986 porque comparten teléfono y el nombre es casi idéntico.
+2026-12-08,2026.12-v1,C000584,C007061,R1,•••••4470,,Unimos los registros C000584 y C007061 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C003963,C007151,R3,••••••7090,1.0,Unimos los registros C003963 y C007151 porque comparten teléfono y el nombre es casi idéntico.
+2026-12-08,2026.12-v1,C006676,C007186,R1,•••••3762,,Unimos los registros C006676 y C007186 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C004891,C007238,R3,••••••5934,0.952,Unimos los registros C004891 y C007238 porque comparten teléfono y el nombre es casi idéntico.
+2026-12-08,2026.12-v1,C006486,C007264,R3,••••••2135,1.0,Unimos los registros C006486 y C007264 porque comparten teléfono y el nombre es casi idéntico.
+2026-12-08,2026.12-v1,C000676,C007277,R1,••••1253,,Unimos los registros C000676 y C007277 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C000290,C007281,R1,•••••6950,,Unimos los registros C000290 y C007281 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C002528,C007327,R1,•••••7770,,Unimos los registros C002528 y C007327 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C003143,C007331,R2,ju•••@yahoo.com,,Unimos los registros C003143 y C007331 porque usan el mismo correo electrónico.
+2026-12-08,2026.12-v1,C003242,C007420,R1,•••••9435,,Unimos los registros C003242 y C007420 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C002840,C007422,R1,••••5092,,Unimos los registros C002840 y C007422 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C005986,C007447,R3,••••••1298,0.973,Unimos los registros C005986 y C007447 porque comparten teléfono y el nombre es casi idéntico.
+2026-12-08,2026.12-v1,C006478,C007450,R2,mi•••@outlook.com,,Unimos los registros C006478 y C007450 porque usan el mismo correo electrónico.
+2026-12-08,2026.12-v1,C005265,C007501,R2,fe•••@hotmail.com,,Unimos los registros C005265 y C007501 porque usan el mismo correo electrónico.
+2026-12-08,2026.12-v1,C000873,C007610,R1,••••••3562,,Unimos los registros C000873 y C007610 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C007617,C007625,R1,•••••7587,,Unimos los registros C007617 y C007625 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C007135,C007667,R1,•••••9867,,Unimos los registros C007135 y C007667 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C003867,C007681,R1,•••••2388,,Unimos los registros C003867 y C007681 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C001896,C007693,R2,fe•••@outlook.com,,Unimos los registros C001896 y C007693 porque usan el mismo correo electrónico.
+2026-12-08,2026.12-v1,C002146,C007740,R2,va•••@outlook.com,,Unimos los registros C002146 y C007740 porque usan el mismo correo electrónico.
+2026-12-08,2026.12-v1,C007374,C007747,R1,•••••8703,,Unimos los registros C007374 y C007747 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C002242,C007751,R1,••••9366,,Unimos los registros C002242 y C007751 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C005231,C007760,R2,pa•••@yahoo.com,,Unimos los registros C005231 y C007760 porque usan el mismo correo electrónico.
+2026-12-08,2026.12-v1,C003195,C007787,R3,••••••6241,1.0,Unimos los registros C003195 y C007787 porque comparten teléfono y el nombre es casi idéntico.
+2026-12-08,2026.12-v1,C006773,C007795,R1,••••••1475,,Unimos los registros C006773 y C007795 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C002359,C007869,R2,lu•••@outlook.com,,Unimos los registros C002359 y C007869 porque usan el mismo correo electrónico.
+2026-12-08,2026.12-v1,C004300,C007920,R1,•••••8958,,Unimos los registros C004300 y C007920 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C003846,C007938,R1,•••••2188,,Unimos los registros C003846 y C007938 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C003122,C007950,R1,••••••6613,,Unimos los registros C003122 y C007950 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C004621,C007963,R1,•••••3334,,Unimos los registros C004621 y C007963 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C006977,C008043,R1,•••••6332,,Unimos los registros C006977 y C008043 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C005862,C008061,R2,ga•••@hotmail.com,,Unimos los registros C005862 y C008061 porque usan el mismo correo electrónico.
+2026-12-08,2026.12-v1,C002755,C008070,R1,•••••7623,,Unimos los registros C002755 y C008070 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C002291,C008173,R1,•••••6377,,Unimos los registros C002291 y C008173 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C003051,C008212,R1,•••••4719,,Unimos los registros C003051 y C008212 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C000352,C008223,R1,•••••6547,,Unimos los registros C000352 y C008223 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C001494,C008255,R3,••••••7966,0.957,Unimos los registros C001494 y C008255 porque comparten teléfono y el nombre es casi idéntico.
+2026-12-08,2026.12-v1,C000087,C008261,R1,••••••2181,,Unimos los registros C000087 y C008261 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C003642,C008296,R1,•••••3317,,Unimos los registros C003642 y C008296 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C005578,C008367,R4,••••-08-24,0.917,Unimos los registros C005578 y C008367 porque comparten fecha de nacimiento y el nombre es casi idéntico.
+2026-12-08,2026.12-v1,C002166,C008402,R3,••••••8842,0.844,Unimos los registros C002166 y C008402 porque comparten teléfono y el nombre es casi idéntico.
+2026-12-08,2026.12-v1,C002141,C008412,R3,••••••1028,0.952,Unimos los registros C002141 y C008412 porque comparten teléfono y el nombre es casi idéntico.
+2026-12-08,2026.12-v1,C002696,C008427,R4,••••-11-30,0.949,Unimos los registros C002696 y C008427 porque comparten fecha de nacimiento y el nombre es casi idéntico.
+2026-12-08,2026.12-v1,C005998,C008428,R1,•••••6027,,Unimos los registros C005998 y C008428 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C008399,C008430,R2,ga•••@outlook.com,,Unimos los registros C008399 y C008430 porque usan el mismo correo electrónico.
+2026-12-08,2026.12-v1,C002952,C008440,R2,sa•••@yahoo.com,,Unimos los registros C002952 y C008440 porque usan el mismo correo electrónico.
+2026-12-08,2026.12-v1,C001086,C008465,R1,•••••9148,,Unimos los registros C001086 y C008465 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C008131,C008516,R1,••••••3235,,Unimos los registros C008131 y C008516 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C003129,C008530,R1,•••••8363,,Unimos los registros C003129 y C008530 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C007130,C008556,R1,•••••6680,,Unimos los registros C007130 y C008556 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C003569,C008562,R3,••••••6562,0.98,Unimos los registros C003569 y C008562 porque comparten teléfono y el nombre es casi idéntico.
+2026-12-08,2026.12-v1,C002270,C008566,R2,fe•••@outlook.com,,Unimos los registros C002270 y C008566 porque usan el mismo correo electrónico.
+2026-12-08,2026.12-v1,C002003,C008579,R1,•••••7973,,Unimos los registros C002003 y C008579 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C000645,C008612,R1,•••••8876,,Unimos los registros C000645 y C008612 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C007990,C008656,R1,•••••4934,,Unimos los registros C007990 y C008656 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C006472,C008701,R3,••••••0533,0.944,Unimos los registros C006472 y C008701 porque comparten teléfono y el nombre es casi idéntico.
+2026-12-08,2026.12-v1,C006028,C008732,R1,•••••4425,,Unimos los registros C006028 y C008732 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C005278,C008764,R1,•••••0084,,Unimos los registros C005278 y C008764 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C003356,C008843,R3,••••••2913,0.952,Unimos los registros C003356 y C008843 porque comparten teléfono y el nombre es casi idéntico.
+2026-12-08,2026.12-v1,C006696,C008858,R2,fe•••@outlook.com,,Unimos los registros C006696 y C008858 porque usan el mismo correo electrónico.
+2026-12-08,2026.12-v1,C000812,C008863,R1,•••••8194,,Unimos los registros C000812 y C008863 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C003310,C008864,R1,•••••3143,,Unimos los registros C003310 y C008864 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C008807,C008878,R4,••••-06-10,0.979,Unimos los registros C008807 y C008878 porque comparten fecha de nacimiento y el nombre es casi idéntico.
+2026-12-08,2026.12-v1,C000036,C008886,R1,••••••9477,,Unimos los registros C000036 y C008886 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C007301,C008941,R1,•••••9198,,Unimos los registros C007301 y C008941 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C000922,C008962,R1,•••••8466,,Unimos los registros C000922 y C008962 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C000570,C008980,R4,••••-06-24,0.962,Unimos los registros C000570 y C008980 porque comparten fecha de nacimiento y el nombre es casi idéntico.
+2026-12-08,2026.12-v1,C008462,C008985,R2,jo•••@yahoo.com,,Unimos los registros C008462 y C008985 porque usan el mismo correo electrónico.
+2026-12-08,2026.12-v1,C002144,C008991,R1,••••••5561,,Unimos los registros C002144 y C008991 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C003530,C009004,R1,•••••6889,,Unimos los registros C003530 y C009004 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C006596,C009025,R1,•••••6840,,Unimos los registros C006596 y C009025 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C000487,C009067,R3,••••••6527,0.952,Unimos los registros C000487 y C009067 porque comparten teléfono y el nombre es casi idéntico.
+2026-12-08,2026.12-v1,C004838,C009091,R2,fe•••@gmail.com,,Unimos los registros C004838 y C009091 porque usan el mismo correo electrónico.
+2026-12-08,2026.12-v1,C007787,C009092,R2,la•••@gmail.com,,Unimos los registros C007787 y C009092 porque usan el mismo correo electrónico.
+2026-12-08,2026.12-v1,C003438,C009103,R1,•••••0996,,Unimos los registros C003438 y C009103 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C004385,C009114,R1,•••••3890,,Unimos los registros C004385 y C009114 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C005016,C009117,R2,es•••@yahoo.com,,Unimos los registros C005016 y C009117 porque usan el mismo correo electrónico.
+2026-12-08,2026.12-v1,C002864,C009132,R1,•••••6992,,Unimos los registros C002864 y C009132 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C006582,C009149,R1,•••••1123,,Unimos los registros C006582 y C009149 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C003422,C009222,R3,••••••7932,0.836,Unimos los registros C003422 y C009222 porque comparten teléfono y el nombre es casi idéntico.
+2026-12-08,2026.12-v1,C004171,C009227,R1,•••••0873,,Unimos los registros C004171 y C009227 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C002455,C009260,R3,••••••6825,1.0,Unimos los registros C002455 y C009260 porque comparten teléfono y el nombre es casi idéntico.
+2026-12-08,2026.12-v1,C002553,C009269,R3,••••••7195,0.885,Unimos los registros C002553 y C009269 porque comparten teléfono y el nombre es casi idéntico.
+2026-12-08,2026.12-v1,C005890,C009281,R3,••••••2538,0.958,Unimos los registros C005890 y C009281 porque comparten teléfono y el nombre es casi idéntico.
+2026-12-08,2026.12-v1,C001646,C009294,R1,•••••3288,,Unimos los registros C001646 y C009294 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C002935,C009340,R1,•••••3644,,Unimos los registros C002935 y C009340 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C007489,C009360,R4,••••-05-25,0.95,Unimos los registros C007489 y C009360 porque comparten fecha de nacimiento y el nombre es casi idéntico.
+2026-12-08,2026.12-v1,C005637,C009385,R2,lu•••@hotmail.com,,Unimos los registros C005637 y C009385 porque usan el mismo correo electrónico.
+2026-12-08,2026.12-v1,C007492,C009415,R2,va•••@yahoo.com,,Unimos los registros C007492 y C009415 porque usan el mismo correo electrónico.
+2026-12-08,2026.12-v1,C006625,C009430,R2,ca•••@gmail.com,,Unimos los registros C006625 y C009430 porque usan el mismo correo electrónico.
+2026-12-08,2026.12-v1,C007052,C009448,R1,••••••6147,,Unimos los registros C007052 y C009448 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C000299,C009457,R1,••••••5523,,Unimos los registros C000299 y C009457 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C008302,C009508,R1,•••••3275,,Unimos los registros C008302 y C009508 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C003254,C009521,R2,jo•••@gmail.com,,Unimos los registros C003254 y C009521 porque usan el mismo correo electrónico.
+2026-12-08,2026.12-v1,C003271,C009547,R2,da•••@yahoo.com,,Unimos los registros C003271 y C009547 porque usan el mismo correo electrónico.
+2026-12-08,2026.12-v1,C007195,C009624,R2,da•••@yahoo.com,,Unimos los registros C007195 y C009624 porque usan el mismo correo electrónico.
+2026-12-08,2026.12-v1,C006975,C009645,R1,•••••7350,,Unimos los registros C006975 y C009645 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C004525,C009699,R2,os•••@gmail.com,,Unimos los registros C004525 y C009699 porque usan el mismo correo electrónico.
+2026-12-08,2026.12-v1,C009382,C009711,R1,•••••0196,,Unimos los registros C009382 y C009711 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C000499,C009750,R2,ma•••@yahoo.com,,Unimos los registros C000499 y C009750 porque usan el mismo correo electrónico.
+2026-12-08,2026.12-v1,C007993,C009808,R3,••••••6927,0.808,Unimos los registros C007993 y C009808 porque comparten teléfono y el nombre es casi idéntico.
+2026-12-08,2026.12-v1,C001008,C009844,R2,da•••@outlook.com,,Unimos los registros C001008 y C009844 porque usan el mismo correo electrónico.
+2026-12-08,2026.12-v1,C006625,C009851,R1,•••••0860,,Unimos los registros C006625 y C009851 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C003064,C009868,R1,••••7802,,Unimos los registros C003064 y C009868 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C009225,C009888,R3,••••••5843,0.808,Unimos los registros C009225 y C009888 porque comparten teléfono y el nombre es casi idéntico.
+2026-12-08,2026.12-v1,C002963,C009975,R4,••••-09-23,0.885,Unimos los registros C002963 y C009975 porque comparten fecha de nacimiento y el nombre es casi idéntico.
+2026-12-08,2026.12-v1,C001112,C009978,R1,••••••9462,,Unimos los registros C001112 y C009978 porque tienen el mismo número de documento.
+2026-12-08,2026.12-v1,C009616,C010014,R3,••••••5686,1.0,Unimos los registros C009616 y C010014 porque comparten teléfono y el nombre es casi idéntico.

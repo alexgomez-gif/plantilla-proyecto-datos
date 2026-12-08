@@ -1,105 +1,96 @@
-# Nombre del proyecto
+# Deduplicación de clientes por índices de bloqueo
 
-> Una frase que explique qué problema resuelve este proyecto y para quién.
+> ACT12 · Propuesta individual de optimización algorítmica para IA y datos
+> (Algoritmos y lógica matemática, Momento 8). Escenario: limpieza de registros
+> duplicados en una base de clientes.
 
 ## Objetivo
 
-Describe la pregunta de negocio o de investigación, el alcance y los criterios de éxito.
+La base de clientes (unos 120.000 registros de web, tienda y marketplace, con
+1.500 nuevos al día) se deduplica cada noche comparando todos los pares: O(n²),
+unas 48 h estimadas. La propuesta usa índices hash por clave de bloqueo, reglas
+explícitas, union-find y procesamiento incremental. Llega al mismo resultado
+en segundos y deja una explicación de cada unión.
 
-## Estructura del repositorio
+Criterios de éxito: misma partición que el proceso actual, el lote dentro de la
+ventana nocturna de 4 h y cada unión con su regla, su clave enmascarada y su
+puntaje.
+
+## Entregables
+
+| Archivo | Contenido |
+|---------|-----------|
+| `entregables/ACT12_PropuestaOptimizacion_AlexGomez.docx` | Propuesta escrita (plan técnico, seis bloques, tablas, figura, APA 7) |
+| `entregables/ACT12_PropuestaOptimizacion_AlexGomez.pdf` | La misma propuesta en PDF |
+| `entregables/ACT12_Presentacion_AlexGomez.html` | Presentación interactiva en 10 niveles: cartas, quiz, simulador de pares frente a bloques, mediciones, explicaciones y taller de código con modo captura |
+
+## Estructura relevante
 
 ```
-.
-├── data/
-│   ├── raw/          # Datos originales, inmutables (no versionados)
-│   ├── interim/      # Datos intermedios en transformación
-│   └── processed/    # Datos finales listos para modelar o analizar
-├── notebooks/        # Exploración y análisis (prefijo numérico: 01_exploracion.ipynb)
-├── src/
-│   └── proyecto/     # Código reutilizable importable desde notebooks y scripts
-├── sql/              # Consultas SQL (extracción, vistas, transformaciones)
-├── reports/
-│   └── figures/      # Gráficos e informes generados
-├── tests/            # Pruebas unitarias (pytest)
-├── pyproject.toml    # Metadatos del paquete y configuración de ruff/pytest
-├── requirements.txt  # Dependencias
-├── .github/          # CI: ruff y pytest en cada push
-└── README.md
+src/proyecto/
+├── deduplicacion.py     # Normalización, reglas R1–R4, vetos, union-find, índice incremental, bitácora
+├── datos_sinteticos.py  # Clientes sintéticos con duplicados y persona real conocida
+└── medicion.py          # Línea base frente a bloques, escala, incremental, memoria, figura
+sql/pares_candidatos.sql # Tamaño de bloques y pares candidatos por regla (DuckDB)
+tests/                   # Reglas, vetos, equivalencia de resultados, incremental y calidad
+reports/                 # mediciones.json, CSV, muestra de bitácora y figura
 ```
 
-## Requisitos
-
-- Python 3.12
-- Git
-- VS Code (extensiones recomendadas en `.vscode/extensions.json`)
-- DuckDB (incluido como paquete de Python; la CLI `duckdb` es opcional)
-
-## Instalación
-
-Cada proyecto tiene su propio entorno virtual en `.venv/`:
+## Instalación y uso
 
 ```bash
 python3.12 -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-pip install -e .                 # Instala src/proyecto en modo editable
+pip install -e .
+
+python -m proyecto.medicion            # Regenera reports/ y reports/figures/ (≈ 2 min)
+python -m proyecto.medicion --millon   # Punto de un millón de registros (≈ 2 min, 1,5 GB)
+pytest                                 # 18 pruebas
 ```
 
-VS Code detecta `.venv` automáticamente (ver `.vscode/settings.json`).
-
-## Uso
-
-```bash
-# Abrir los notebooks
-jupyter lab
-```
-
-Desde un notebook o script, importa el código del paquete:
+Uso del índice desde Python:
 
 ```python
-from proyecto.config import RAW_DIR, leer_sql
-from proyecto.db import conectar, consultar
+from proyecto.deduplicacion import IndiceClientes
 
-con = conectar()  # data/proyecto.duckdb
-df = consultar(con, "ejemplo.sql")  # ejecuta sql/ejemplo.sql
-```
-
-Para Power BI, exporta las tablas finales a `data/processed/` (CSV o Parquet)
-y cárgalas desde Power BI Desktop; guarda los `.pbix` en `reports/`.
-
-## Calidad de código
-
-El estilo se controla con [ruff](https://docs.astral.sh/ruff/) (configurado en `pyproject.toml`).
-
-```bash
-ruff check .            # Linter
-ruff check . --fix      # Corrige automáticamente lo posible
-ruff format .           # Formatea el código
-pytest                  # Ejecuta las pruebas
+# registros: lista de dicts con id, nombre, documento, correo, telefono, nacimiento
+indice = IndiceClientes()
+resultado = indice.agregar_lote(registros)
+resultado.grupos()  # grupos de ids de la misma persona
+resultado.explicar("C000006")  # evidencia de cada unión del grupo
+resultado.en_revision()  # grupos con documentos distintos por encadenamiento
 ```
 
 ## Datos
 
-| Fuente | Descripción | Ubicación | Actualización |
-|--------|-------------|-----------|---------------|
-| _ejemplo_ | _Ventas diarias_ | `data/raw/ventas.csv` | _Diaria_ |
+Los datos son sintéticos (`generar_clientes`, semilla 12) e incluyen la persona
+real de cada registro para medir precisión y exhaustividad. No hay datos
+personales reales en el repositorio.
 
-Los datos **no se versionan** en git. Documenta aquí cómo obtenerlos o regenerarlos.
+## Resultados (120.000 clientes)
 
-## Resultados
+| Medida | Proceso actual | Índice de bloqueo |
+|--------|----------------|-------------------|
+| Pares evaluados | 7.199.940.000 | 400.832 |
+| Similitudes calculadas | 7.199.940.000 | 43.855 |
+| Tiempo por lote | ≈ 47,8 h (extrapolado) | 3,7 s |
+| Lote diario de 1.500 registros | — | 0,07 s (56 veces menos que reprocesar) |
+| Precisión / exhaustividad por pares | — | 99,8 % / 94,8 % |
 
-Resume los hallazgos principales y enlaza a los informes en `reports/`.
+Con 240.000 registros tarda 11,8 s y con un millón, 130 s. El cajón de fecha
+de nacimiento concentra el 98 % de los pares a esa escala. La partición coincide
+con la del proceso actual en todas las muestras comparadas. Los tiempos dependen
+del equipo; las cuentas de pares no.
 
-## Convenciones
+## Calidad de código
 
-- Los notebooks se nombran `NN_descripcion.ipynb` (p. ej. `01_exploracion.ipynb`).
-- La lógica reutilizable vive en `src/`, no en los notebooks.
-- Los datos en `data/raw/` nunca se modifican.
+```bash
+ruff check .
+ruff format --check .
+pytest
+```
 
 ## Autoría
 
-- Nombre — correo@ejemplo.com
-
-## Licencia
-
-Indica la licencia del proyecto (p. ej. MIT).
+Alex Gómez. Trabajo individual elaborado con asistencia de IA (Claude, de Anthropic).

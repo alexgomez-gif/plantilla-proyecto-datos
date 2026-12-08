@@ -1,0 +1,242 @@
+{
+ "version_reglas": "2026.12-v1",
+ "reglas": {
+  "R1": "mismo documento",
+  "R2": "mismo correo",
+  "R3": "mismo teléfono, nombre ≥ 0.80, sin conflicto",
+  "R4": "misma fecha de nacimiento, nombre ≥ 0.88, sin conflicto"
+ },
+ "linea_base": [
+  {
+   "n": 250,
+   "base_s": 0.7593307769999456,
+   "base_pares": 31125,
+   "base_similitudes": 31125,
+   "corto_s": 0.011233274999995047,
+   "corto_pares": 31125,
+   "corto_similitudes": 24,
+   "bloques_s": 0.0029642849999618193,
+   "bloques_pares": 190,
+   "bloques_similitudes": 16,
+   "misma_particion": true
+  },
+  {
+   "n": 500,
+   "base_s": 2.8344570340000246,
+   "base_pares": 124750,
+   "base_similitudes": 124750,
+   "corto_s": 0.041029549999962,
+   "corto_pares": 124750,
+   "corto_similitudes": 53,
+   "bloques_s": 0.005810837000012725,
+   "bloques_pares": 380,
+   "bloques_similitudes": 29,
+   "misma_particion": true
+  },
+  {
+   "n": 1000,
+   "base_s": 11.998677618000102,
+   "base_pares": 499500,
+   "base_similitudes": 499500,
+   "corto_s": 0.15543594300004315,
+   "corto_pares": 499500,
+   "corto_similitudes": 99,
+   "bloques_s": 0.011572223999905873,
+   "bloques_pares": 711,
+   "bloques_similitudes": 60,
+   "misma_particion": true
+  },
+  {
+   "n": 1500,
+   "base_s": 26.845687449000025,
+   "base_pares": 1124250,
+   "base_similitudes": 1124250,
+   "corto_s": 0.3373725740000282,
+   "corto_pares": 1124250,
+   "corto_similitudes": 143,
+   "bloques_s": 0.017290902000013375,
+   "bloques_pares": 1050,
+   "bloques_similitudes": 81,
+   "misma_particion": true
+  }
+ ],
+ "escala": [
+  {
+   "n": 5000,
+   "segundos": 0.061568775000068854,
+   "pares_todos": 12497500,
+   "pares_evaluados": 3983,
+   "similitudes": 292,
+   "grupos": 4034,
+   "duplicados_unidos": 966,
+   "precision": 0.9986206896551724,
+   "exhaustividad": 0.9378238341968912
+  },
+  {
+   "n": 15000,
+   "segundos": 0.2605537639999511,
+   "pares_todos": 112492500,
+   "pares_evaluados": 15135,
+   "similitudes": 1263,
+   "grupos": 12177,
+   "duplicados_unidos": 2823,
+   "precision": 0.9952141660684374,
+   "exhaustividad": 0.9388261851015801
+  },
+  {
+   "n": 30000,
+   "segundos": 0.5858523280001009,
+   "pares_todos": 449985000,
+   "pares_evaluados": 39949,
+   "similitudes": 3755,
+   "grupos": 24350,
+   "duplicados_unidos": 5650,
+   "precision": 0.9966499162479062,
+   "exhaustividad": 0.9417750141322782
+  },
+  {
+   "n": 60000,
+   "segundos": 1.381352316999937,
+   "pares_todos": 1799970000,
+   "pares_evaluados": 121492,
+   "similitudes": 12648,
+   "grupos": 48471,
+   "duplicados_unidos": 11529,
+   "precision": 0.9979594216417911,
+   "exhaustividad": 0.9484678893999002
+  },
+  {
+   "n": 120000,
+   "segundos": 3.6889313570000013,
+   "pares_todos": 7199940000,
+   "pares_evaluados": 400832,
+   "similitudes": 43855,
+   "grupos": 97018,
+   "duplicados_unidos": 22982,
+   "precision": 0.9981231121147248,
+   "exhaustividad": 0.9482878716112675
+  },
+  {
+   "n": 240000,
+   "segundos": 11.771715995000022,
+   "pares_todos": 28799880000,
+   "pares_evaluados": 1442351,
+   "similitudes": 168438,
+   "grupos": 193848,
+   "duplicados_unidos": 46152,
+   "precision": 0.9974610030497147,
+   "exhaustividad": 0.9486122675548154
+  }
+ ],
+ "extrapolacion": {
+  "n": 120000,
+  "pares": 7199940000,
+  "us_por_par_base": 23.878752456304227,
+  "us_por_par_corto": 0.3000867903046726,
+  "horas_base": 47.75710693340085,
+  "horas_corto": 0.6001685791628402
+ },
+ "incremental": {
+  "base": 118500,
+  "nuevos": 1500,
+  "incremental_s": 0.06775303900008112,
+  "reproceso_s": 3.817566503999956,
+  "misma_particion": true,
+  "us_por_registro_nuevo": 45.168692666720744
+ },
+ "memoria": {
+  "n": 120000,
+  "pico_mb": 85.49540424346924,
+  "bytes_por_registro": 747.0702416666667
+ },
+ "bloques": [
+  {
+   "regla": "R1",
+   "bloques": 97235,
+   "registros": 110913.0,
+   "bloque_max": 4,
+   "pares_candidatos": 17546.0
+  },
+  {
+   "regla": "R2",
+   "bloques": 98008,
+   "registros": 110454.0,
+   "bloque_max": 4,
+   "pares_candidatos": 15665.0
+  },
+  {
+   "regla": "R3",
+   "bloques": 91251,
+   "registros": 112822.0,
+   "bloque_max": 7,
+   "pares_candidatos": 29868.0
+  },
+  {
+   "regla": "R4",
+   "bloques": 20578,
+   "registros": 115157.0,
+   "bloque_max": 21,
+   "pares_candidatos": 344840.0
+  }
+ ],
+ "uniones_por_regla": {
+  "R1": 13678,
+  "R2": 5088,
+  "R3": 3255,
+  "R4": 961
+ },
+ "uniones_falsas_por_regla": {
+  "R1": 2,
+  "R2": 3,
+  "R3": 16,
+  "R4": 2
+ },
+ "comodin": {
+  "telefono": "3000000000",
+  "registros": 1227,
+  "pares_evitados": 752151
+ },
+ "revision": {
+  "grupos": 767,
+  "registros": 2349,
+  "mezclas_reales": 18,
+  "total_grupos": 97018
+ },
+ "ejemplo": {
+  "grupo": [
+   "C000006",
+   "C037587",
+   "C051690"
+  ],
+  "tecnica": [
+   "C000006 ↔ C037587: R1 mismo documento · clave=•••••4755",
+   "C000006 ↔ C051690: R3 mismo teléfono, nombre ≥ 0.80, sin conflicto · clave=••••••1344 · similitud=1.00"
+  ],
+  "usuario": [
+   "Unimos los registros C000006 y C037587 porque tienen el mismo número de documento.",
+   "Unimos los registros C000006 y C051690 porque comparten teléfono y el nombre es casi idéntico."
+  ],
+  "auditoria": [
+   {
+    "lote": "2026-12-08",
+    "version_reglas": "2026.12-v1",
+    "registro_a": "C000006",
+    "registro_b": "C037587",
+    "regla": "R1",
+    "clave": "•••••4755",
+    "similitud": null,
+    "explicacion": "Unimos los registros C000006 y C037587 porque tienen el mismo número de documento."
+   },
+   {
+    "lote": "2026-12-08",
+    "version_reglas": "2026.12-v1",
+    "registro_a": "C000006",
+    "registro_b": "C051690",
+    "regla": "R3",
+    "clave": "••••••1344",
+    "similitud": 1.0,
+    "explicacion": "Unimos los registros C000006 y C051690 porque comparten teléfono y el nombre es casi idéntico."
+   }
+  ]
+ }
+}
