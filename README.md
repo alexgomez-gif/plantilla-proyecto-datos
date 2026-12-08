@@ -54,11 +54,12 @@ Uso del índice desde Python:
 ```python
 from proyecto.deduplicacion import IndiceClientes
 
+# registros: lista de dicts con id, nombre, documento, correo, telefono, nacimiento
 indice = IndiceClientes()
-resultado = indice.agregar_lote(registros)   # lista de dicts: id, nombre, documento, correo, telefono, nacimiento
-resultado.grupos()                           # grupos de ids de la misma persona
-resultado.explicar("C000006")                # evidencia de cada unión del grupo
-resultado.en_revision()                      # grupos con documentos distintos por encadenamiento
+resultado = indice.agregar_lote(registros)
+resultado.grupos()  # grupos de ids de la misma persona
+resultado.explicar("C000006")  # evidencia de cada unión del grupo
+resultado.en_revision()  # grupos con documentos distintos por encadenamiento
 ```
 
 ## Datos
